@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Poker hand tracker</title>
-<meta name="claude:search" content="A personal No-Limit Hold'em cash game hand tracker organised by session: start a session, log its hands with position, hole cards, board, action and result, then review them. Includes 6-max and 8-max preflop range charts per seat for opens, 3-bets, 4-bets and 5-bets. Shows stats for each session and combined overall, including bb/100 and win rate by position. Step-by-step action entry with per-decision review showing pot odds, EV estimates and reasoning. Clean black-and-white look with light and dark themes, built for phone use at the table, with red playing-card accents. Similar to a hand history notebook or a poker session tracker.">
+<meta name="claude:search" content="A personal No-Limit Hold'em cash game hand tracker organised by session: start a session, log its hands with position, hole cards, board, action and result, then review them. Includes a position trainer with an effective-stack setting, and 6-max and 8-max preflop range charts per seat for opens, 3-bets, 4-bets and 5-bets. Shows stats for each session and combined overall, including bb/100 and win rate by position. Step-by-step action entry with per-decision review showing pot odds, EV estimates and reasoning. Clean black-and-white look with light and dark themes, built for phone use at the table, with red playing-card accents. Similar to a hand history notebook or a poker session tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -91,7 +91,7 @@ dialog::backdrop{background:#0008}
 <body>
 <header><div class="wrap">
   <div class="top"><h1>Cash game hand tracker</h1><span class="sub" id="sync">Loading your hands…</span><button id="theme" type="button" aria-label="Switch theme">Dark</button></div>
-  <nav class="scroll"><a href="#sessions" id="n-sessions">Sessions</a><a href="#log" id="n-log">Log a hand</a><a href="#hands" id="n-hands">Hands</a><a href="#stats" id="n-stats">Stats</a><a href="#ranges" id="n-ranges">Ranges</a></nav>
+  <nav class="scroll"><a href="#sessions" id="n-sessions">Sessions</a><a href="#log" id="n-log">Log</a><a href="#hands" id="n-hands">Hands</a><a href="#stats" id="n-stats">Stats</a><a href="#ranges" id="n-ranges">Ranges</a><a href="#train" id="n-train">Train</a></nav>
 </div></header>
 
 <main class="wrap">
@@ -185,6 +185,30 @@ dialog::backdrop{background:#0008}
   <div class="row" id="r-seat" style="margin-top:8px"></div>
   <div id="r-out"></div>
   <p class="note" style="margin-top:18px">Sources (general references, not exact solver output): <a href="https://www.pokerstrategy.com/strategy/bss/no-limit-6-max-preflop-ranges/">PokerStrategy</a>, <a href="https://www.vip-grinders.com/poker-strategy/ranges/">VIP-Grinders</a>, <a href="https://www.pokerskill.com/charts/opening-ranges/">PokerSkill</a>.</p>
+</section>
+<section id="v-train" hidden>
+  <h2 style="font-size:36px">Position trainer</h2>
+  <p class="note" style="margin:6px 0 14px;max-width:70ch">Drill the decisions for each seat. Answers come from the preflop range charts (100bb solver baselines) and the standard pot maths.</p>
+  <div class="panel">
+    <div class="grid">
+      <label>Table<select id="t-fmt"><option value="6">6-max</option><option value="8">8-max</option></select></label>
+      <label>Your seat<select id="t-seat"><option value="">Random</option></select></label>
+      <label>Drill<select id="t-drill"><option value="mix">Mixed preflop</option><option value="open">Open (folded to you)</option><option value="tb">Facing an open</option><option value="f3">Facing a 3-bet</option><option value="f4">Facing a 4-bet</option><option value="math">Postflop maths</option></select></label>
+      <label>Effective stack (bb)<input id="t-stack" type="number" min="10" max="200" step="1" value="100"></label>
+      <label>Hands<select id="t-filt"><option value="all">All hands</option><option value="edge">Edge of the range</option></select></label>
+    </div>
+    <input id="t-slider" type="range" min="10" max="200" step="1" value="100" aria-label="Effective stack" style="accent-color:var(--red);margin-top:10px;min-height:32px;padding:0">
+    <div class="row" id="t-presets" style="margin-top:10px;gap:6px"></div>
+    <p class="note" id="t-stacknote" style="margin:8px 0 0"></p>
+  </div>
+  <div class="panel" id="t-card" style="margin-top:14px;text-align:center">
+    <div id="t-spot" style="font-weight:600;font-size:18px"></div>
+    <div id="t-hand" class="big" style="margin:14px 0"></div>
+    <div class="row" id="t-acts" style="justify-content:center"></div>
+    <div id="t-res" style="margin-top:14px;text-align:start"></div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="go" id="t-next" hidden>Next hand</button></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:24px">Your scores</h3><button type="button" id="t-reset">Reset scores</button></div><div id="t-score" class="scroll"></div></div>
 </section>
 </main>
 
@@ -1349,7 +1373,7 @@ async function aiReview(h){
   catch(err){st.textContent=err.code==='rate_limited'?'Too many requests right now. Try again in a minute.':err.code==='not_granted'?'Permission to ask Claude was declined.':'Could not get feedback: '+(err.message||err);btn.disabled=false}
 }
 
-const V=['sessions','log','hands','stats','ranges'];
+const V=['sessions','log','hands','stats','ranges','train'];
 function route(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'sessions';V.forEach(k=>{$('v-'+k).hidden=k!==v;$('n-'+k).classList.toggle('on',k===v)})}
 addEventListener('hashchange',route);route();
 
@@ -1451,6 +1475,7 @@ function draw(){
 }
 for(const [id,k] of [['r-fmt','fmt'],['r-act','act'],['r-seat','seat']])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){st[k]=b.dataset.v;draw()}});
 draw();
+window.pokerData={C,F4,F5,cells};
 window.pokerCat=(fmt,act,seat,h)=>{const c=C[fmt];const L=act==='open'?[c.open[seat]]:act==='tb'?(c.tb[seat]||[]):act==='f3'?[c.f3[seat]]:[];for(const ch of L){if(!ch||ch.none)continue;const k=cells(ch)[h];if(k)return CAT[k][0].toLowerCase()}return null};
 // Used by the hand review: is this hand in the opening range for this seat?
 window.pokerOpenCheck=(cards,pos,size)=>{
@@ -1460,6 +1485,124 @@ window.pokerOpenCheck=(cards,pos,size)=>{
   const fmt=Number(size)>6?'8':'6',ch=C[fmt].open[pos];if(!ch||ch.none)return null;
   const k=cells(ch)[h];return{h,fmt,pos,txt:k==='raise'?'in the open-raise range':k==='mix'?'a mixed open (sometimes raise)':'outside the open-raise range',k};
 };
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D=window.pokerData,RK='AKQJT98765432',SU='shdc',SY={s:'♠',h:'♥',d:'♦',c:'♣'};
+const r2=x=>Math.round(x*100)/100;
+const ALL=[];for(let i=0;i<13;i++)for(let j=0;j<13;j++)ALL.push(i===j?RK[i]+RK[j]:i<j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o');
+const W=h=>h.length===2?6:h[2]==='s'?4:12;
+const pickW=L=>{let t=L.reduce((s,h)=>s+W(h),0),r=Math.random()*t;for(const h of L){r-=W(h);if(r<=0)return h}return L[0]};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function suits(h){const a=rnd(SU.split(''));if(h.length===2){const b=rnd(SU.replace(a,'').split(''));return[h[0]+a,h[1]+b]}if(h[2]==='s')return[h[0]+a,h[1]+a];return[h[0]+a,h[1]+rnd(SU.replace(a,'').split(''))]}
+const cardHTML=c=>`<span class="c${'hd'.includes(c[1])?' r':''}">${c[0]==='T'?'10':c[0]}${SY[c[1]]}</span>`;
+const LS='poker-trainer-v1';let score={};try{score=JSON.parse(localStorage.getItem(LS)||'{}')}catch{}
+const saveScore=()=>{try{localStorage.setItem(LS,JSON.stringify(score))}catch{}};
+const LAB={open:'Open',tb:'Facing an open',f3:'Facing a 3-bet',f4:'Facing a 4-bet',math:'Postflop maths'};
+let q=null;
+const stack=()=>Math.min(200,Math.max(10,Number($('t-stack').value)||100));
+const bucket=S=>S<=15?'≤15':S<=25?'20':S<=40?'40':S<=70?'60':S<=125?'100':S<=175?'150':'200';
+const isSC=h=>h.length===3&&h[0]!=='A'&&h[2]==='s'&&RK.indexOf(h[1])-RK.indexOf(h[0])<=3&&RK.indexOf(h[0])>=4;
+const queue=[];let asked=0;
+function fillSeats(){const f=$('t-fmt').value,v=$('t-seat').value;$('t-seat').innerHTML='<option value="">Random</option>'+D.C[f].seats.map(s=>`<option>${s}</option>`).join('');if([...$('t-seat').options].some(o=>o.value===v))$('t-seat').value=v}
+function stackNote(){const S=stack(),b=bucket(S);$('t-slider').value=S;
+  const N={'≤15':'Push or fold: opening means going all-in. Nash push/fold charts are not loaded yet, so answers use the open chart as the jam range. Treat them as rough.','20':'3-bets become all-in jams. Suited connectors drop out of 3-bet bluffs; pairs and aces gain. No 4-bets.','40':'Small 3-bets are back, but any 4-bet is an all-in. In 3-bet pots the SPR is about 1 to 2, so top pair is committed.','60':'A 4-bet commits you, so 4-bet with value and blockers only. Small pairs and suited connectors are worth less.','100':'Charts are built for 100bb, so answers match them exactly.','150':'Deeper: 3-bets are more polarised. Facing a 4-bet, QQ and AK flat or fold more, and a 5-bet jam needs AA or KK.','200':'Deeper: 3-bets are more polarised. Facing a 4-bet, QQ and AK flat or fold more, and a 5-bet jam needs AA or KK.'};
+  $('t-stacknote').textContent=`${S}bb · ${b==='≤15'?'≤15bb':b+'bb'} bucket. ${N[b]}${b!=='100'?' Ranges are rule-based adjustments of the 100bb charts, so they are approximate.':''}`}
+// sizes that respect the stack
+const sz=(x)=>{const S=stack();return x>=S/3?{v:S,lab:`all-in ${S}bb`,jam:true}:{v:r2(x),lab:`${r2(x)}bb`}};
+function build(){
+  const f=$('t-fmt').value,C=D.C[f];let drill=$('t-drill').value;if(drill==='mix')drill=rnd(['open','open','tb','tb','f3','f4']);
+  const want=$('t-seat').value;
+  if(drill==='math')return mathQ();
+  let charts=[];
+  if(drill==='open')charts=C.seats.filter(s=>C.open[s]&&!C.open[s].none).map(s=>({seat:s,ch:C.open[s]}));
+  if(drill==='tb')charts=C.seats.flatMap(s=>(C.tb[s]||[]).map(x=>({seat:s,ch:x})));
+  if(drill==='f3')charts=C.seats.filter(s=>C.f3[s]).map(s=>({seat:s,ch:C.f3[s]}));
+  if(drill==='f4')charts=[...D.F4].map(x=>({seat:want||rnd(['BTN','SB','BB','CO']),ch:x}));
+  let pool=want&&drill!=='f4'?charts.filter(x=>x.seat===want):charts;
+  if(!pool.length){return{none:`No ${LAB[drill].toLowerCase()} chart for ${want} at ${f}-max. Pick another seat or drill.`}}
+  let {seat,ch}=rnd(pool),cells=D.cells(ch);
+  const inR=Object.keys(cells);
+  let h=Math.random()<.55&&inR.length?pickW(inR):pickW(ALL);
+  if($('t-filt').value==='edge'){const E=ALL.filter(x=>{const i=ALL.indexOf(x),r=Math.floor(i/13),c=i%13,a=!!cells[x];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([y,z])=>y>=0&&y<13&&z>=0&&z<13&&!!cells[ALL[y*13+z]]!==a)});if(E.length)h=pickW(E)}
+  let cat=cells[h]||null;
+  const S=stack(),B=bucket(S);let spot,acts,good;
+  if(drill==='open'){const o=sz(seat==='SB'?3:S<=40?2.2:2.5);spot=`Folded to you in the ${seat}. ${S}bb deep.`;acts=[['fold','Fold'],['raise','Raise '+o.lab]];
+    good=cat==='raise'?['raise']:cat==='mix'?['raise','fold']:['fold']}
+  else if(drill==='tb'){const opener=rnd((ch.vs||'').replace(/^vs /,'').replace('any open','CO').replace('later opens','CO').split(/,| or /).map(x=>x.trim()).filter(Boolean));
+    const ip=!['SB','BB'].includes(seat),t=sz(ip?7.5:10);spot=`${opener} opens to 2.5bb. You're in the ${seat}, ${S}bb deep.`;acts=[['fold','Fold'],['call','Call 2.5'],['raise','3-bet to '+t.lab]];
+    const okFlat=seat==='BB'||seat==='BTN';
+    good=['value','bluff'].includes(cat)?['raise']:cat==='mix'?['raise','call']:(seat==='SB'?['fold']:okFlat?['fold','call']:['fold'])}
+  else if(drill==='f3'&&S<=25){spot=`You open the ${seat} and get 3-bet all-in (${S}bb)${ch.vs?' ('+ch.vs+')':''}.`;acts=[['fold','Fold'],['call','Call all-in']];
+    good=cat==='value'||cat==='call'||cat==='mix'?['call']:['fold']}
+  else if(drill==='f3'){const t=sz(22);spot=`You open the ${seat} to 2.5bb and get 3-bet to ${seat==='SB'?'9':'7.5'}bb${ch.vs?' ('+ch.vs+')':''}. ${S}bb deep.`;acts=[['fold','Fold'],['call','Call'],['raise',t.jam?'All-in':'4-bet to '+t.lab]];
+    good=['value','bluff'].includes(cat)?['raise']:cat==='call'?['call']:cat==='mix'?['raise','call']:['fold']}
+  else{const t=sz(22);spot=`You 3-bet and face a 4-bet ${t.jam?'all-in':'to 22bb'}. ${ch.vs}. ${S}bb deep.`;acts=[['fold','Fold'],['call','Call'],['raise','All-in']];
+    good=cat==='jam'||cat==='bluff'?['raise']:cat==='call'?['call']:cat==='mix'?['raise','call']:['fold']}
+  // stack-depth adjustments (rule-based, from the trainer research)
+  let adj='';
+  if((B==='≤15'||B==='20')&&drill==='tb'&&good.includes('raise')&&isSC(h)){good=['fold'];adj=`At ${S}bb, suited connectors lose value and drop out of 3-bet jams.`}
+  if((B==='≤15'||B==='20')&&drill==='f3')adj=`At ${S}bb a 3-bet is an all-in, so it's call or fold: call with the chart's value and calling hands.`;
+  if((B==='150'||B==='200')&&drill==='f4'&&['QQ','AKo'].includes(h)){good=['call','fold'];adj=`At ${S}bb, QQ and AKo stop jamming over a 4-bet: flat or fold.`}
+  if((B==='150'||B==='200')&&drill==='f4'&&h==='AKs'){good=['raise','call'];adj=`At ${S}bb, AKs can jam or flat.`}
+  if(B==='≤15'&&drill==='open'){acts=[['fold','Fold'],['raise','All-in '+S+'bb']]}
+  return{drill,f,seat,h,cards:suits(h),cat,spot,acts,good,ch,adj,B,t0:Date.now()};
+}
+const CATL={raise:'in the open range',value:'a value hand',bluff:'a bluff with blockers',call:'a call',mix:'a mixed hand (either move is fine)',jam:'an all-in hand'};
+function mathQ(){
+  const S=stack(),pot=rnd([4,6,7,9,12,16,20,25,30]),f=rnd([.33,.5,.66,.75,1,1.25]),bet=r2(pot*f),kind=rnd(['po','mdf','fe','spr']);
+  let ask,ans,why;
+  if(kind==='po'){ans=Math.round(bet/(pot+2*bet)*100);ask=`Pot ${pot}bb. Villain bets ${bet}bb (${Math.round(f*100)}% pot). What equity do you need to call?`;why=`Call ${bet} to win ${r2(pot+bet)}: ${bet} / (${pot} + ${bet} + ${bet}) = ${ans}%.`}
+  if(kind==='mdf'){ans=Math.round(pot/(pot+bet)*100);ask=`Pot ${pot}bb. Villain bets ${bet}bb. What share of your range must you continue with (MDF)?`;why=`MDF = pot / (pot + bet) = ${pot} / ${r2(pot+bet)} = ${ans}%.`}
+  if(kind==='fe'){ans=Math.round(bet/(pot+bet)*100);ask=`Pot ${pot}bb. You bluff ${bet}bb with no equity. How often must villain fold?`;why=`Risk ${bet} to win ${pot}: ${bet} / (${pot} + ${bet}) = ${ans}%.`}
+  if(kind==='spr'){const p=rnd([5.5,7,12,16,22]),st=r2(S-(p-1.5)/2);ans=Math.round(st/p*10)/10;ask=`Flop pot ${p}bb, ${r2(st)}bb left behind. What's the SPR?`;why=`SPR = stack behind / pot = ${r2(st)} / ${p} = ${ans}. ${ans<4?'Low: top pair or better is usually committed.':ans<10?'Medium: two pair or better plays for stacks.':'High: you need strong hands to stack off.'}`}
+  const opts=new Set([ans]);let g=0;while(opts.size<4&&g++<50){const d=kind==='spr'?r2(ans+rnd([-3,-2,-1,1,2,3])*(ans>5?1:.5)):ans+rnd([-20,-15,-10,-5,5,10,15,20]);if(d>0)opts.add(kind==='spr'?Math.round(d*10)/10:Math.round(d))}
+  const list=[...opts].sort((a,b)=>a-b);
+  return{drill:'math',kind,seat:'Maths',spot:ask,acts:list.map(v=>[String(v),kind==='spr'?String(v):v+'%']),good:[String(ans)],why};
+}
+function show(){
+  asked++;const due=queue.findIndex(x=>x.at<=asked);
+  if(due>=0){q={...queue[due].q,done:false,t0:Date.now(),retry:true};queue.splice(due,1)}else q=build();$('t-res').innerHTML='';$('t-next').hidden=true;
+  if(q.none){$('t-spot').textContent=q.none;$('t-hand').innerHTML='';$('t-acts').innerHTML='';return}
+  $('t-spot').textContent=q.spot;
+  $('t-hand').innerHTML=q.cards?`<span class="cards">${q.cards.map(cardHTML).join('')}</span>`:'';
+  $('t-acts').innerHTML=q.acts.map(([a,l])=>`<button type="button" data-a="${esc(a)}">${esc(l)}</button>`).join('');
+}
+function answer(a){
+  if(!q||q.done)return;q.done=true;const ok=q.good.includes(a),ms=Date.now()-q.t0;
+  const dir=ok?'':q.good.includes('fold')&&a!=='fold'?'too_loose':a==='fold'?'too_tight':'wrong_action';
+  const k=q.seat+'|'+q.drill+'|'+(q.B||bucket(stack()));const sc=score[k]=score[k]||{n:0,ok:0};sc.n++;if(ok)sc.ok++;if(dir)sc[dir]=(sc[dir]||0)+1;sc.ms=(sc.ms||0)+ms;sc.streak=ok?(sc.streak||0)+1:0;saveScore();drawScore();
+  if(!ok&&q.drill!=='math'&&!q.retry){const base={...q};[1,3,10].forEach(n=>queue.push({at:asked+n,q:base}))}
+  [...$('t-acts').children].forEach(b=>{b.disabled=true;if(q.good.includes(b.dataset.a))b.classList.add('go')});
+  let why;
+  if(q.drill==='math')why=q.why;
+  else{const nm={fold:'fold',call:'call',raise:q.drill==='open'?'raise':q.drill==='tb'?'3-bet':q.drill==='f3'?'4-bet':'go all-in'};
+    why=q.cat?`${q.h} is ${CATL[q.cat]||q.cat} for the ${q.seat} here, so the chart says: ${q.good.map(x=>nm[x]).join(' or ')}.`:`${q.h} isn't in this chart, so the chart says: ${q.good.map(x=>nm[x]).join(' or ')}.`;
+    if(q.drill==='tb'&&!q.cat&&q.good.includes('call'))why+=` The chart only lists 3-bets. Flatting is for the ${q.seat==='BB'?'BB with good pot odds':'BTN in position with pairs and suited hands'}.`;
+    if(q.adj)why+=' '+q.adj;else if(q.ch?.note)why+=' '+q.ch.note}
+  if(!ok&&q.drill!=='math'&&!q.retry)why+=' This hand will come back in a few questions.';
+  $('t-res').innerHTML=`<p style="margin:0;font-weight:700" class="${ok?'pos':'neg'}">${ok?'Correct':'Not quite'}</p><p style="margin:6px 0 0">${esc(why)}</p>`;
+  $('t-next').hidden=false;$('t-next').focus();
+}
+function drawScore(){
+  const rows=Object.entries(score).filter(([k])=>k.split('|').length===3).sort();
+  if(!rows.length){$('t-score').innerHTML='<p class="note">No answers yet.</p>';return}
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  $('t-score').innerHTML=`<table><thead><tr><th>Seat</th><th>Drill</th><th>Stack</th><th class="n">Right</th><th class="n">Too loose</th><th class="n">Too tight</th><th class="n">Wrong action</th><th class="n">Avg time</th></tr></thead><tbody>${rows.map(([k,v])=>{const[s,d,b]=k.split('|');return `<tr><td>${esc(s)}</td><td>${esc(LAB[d]||d)}${v.streak>=20?' <span class="tag study">learned</span>':''}</td><td>${esc(b)}</td><td class="n">${pct(v.ok,v.n)} <span class="note">(${v.n})</span></td><td class="n">${v.too_loose||0}</td><td class="n">${v.too_tight||0}</td><td class="n">${v.wrong_action||0}</td><td class="n">${v.ms?(v.ms/v.n/1000).toFixed(1)+'s':'—'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin:8px 0 0">"Learned" means 20 right in a row on that spot.</p>`;
+}
+$('t-acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)answer(b.dataset.a)});
+$('t-next').addEventListener('click',show);
+$('t-reset').addEventListener('click',e=>{const b=e.target;if(b.dataset.sure){score={};saveScore();drawScore();b.textContent='Reset scores';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tap again to reset'}});
+$('t-presets').innerHTML=[20,40,60,100,150,200].map(v=>`<button type="button" data-s="${v}">${v}bb</button>`).join('');
+$('t-presets').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){$('t-stack').value=b.dataset.s;queue.length=0;stackNote();save();show()}});
+const save=()=>{try{localStorage.setItem('poker-trainer-set',JSON.stringify({f:$('t-fmt').value,s:$('t-seat').value,d:$('t-drill').value,st:$('t-stack').value}))}catch{}};
+try{const p=JSON.parse(localStorage.getItem('poker-trainer-set')||'{}');if(p.f)$('t-fmt').value=p.f;fillSeats();if(p.s!=null)$('t-seat').value=p.s;if(p.d)$('t-drill').value=p.d;if(p.st)$('t-stack').value=p.st}catch{fillSeats()}
+$('t-slider').addEventListener('input',()=>{$('t-stack').value=$('t-slider').value;stackNote()});$('t-slider').addEventListener('change',()=>{queue.length=0;save();show()});
+['t-fmt','t-seat','t-drill','t-stack','t-filt'].forEach(i=>$(i).addEventListener('change',()=>{queue.length=0;if(i==='t-fmt')fillSeats();stackNote();save();show()}));
+stackNote();drawScore();show();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input,#f textarea,#f select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
