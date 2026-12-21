@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Poker hand tracker</title>
+<meta name="claude:search" content="A personal No-Limit Hold'em cash game hand tracker organised by session: start a session, log its hands with position, hole cards, board, action and result, then review them. Includes 6-max and 8-max preflop range charts per seat for opens, 3-bets, 4-bets and 5-bets. Shows stats for each session and combined overall, including bb/100 and win rate by position. Step-by-step action entry with per-decision review showing pot odds, EV estimates and reasoning. Clean black-and-white look with light and dark themes, built for phone use at the table, with red playing-card accents. Similar to a hand history notebook or a poker session tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d23a2f;--gold:#e2b440;--bg:#fff;--card:#fff;--soft:#f2f2f2;--ink:#111;--mute:#5f5f5f;--line:#e2e2e2;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#111;--soft:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#2b2b2b;color-scheme:dark}}
+:root[data-theme=light]{--bg:#fff;--card:#fff;--soft:#f2f2f2;--ink:#111;--mute:#5f5f5f;--line:#e2e2e2;color-scheme:light}:root[data-theme=dark]{--bg:#000;--card:#111;--soft:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#2b2b2b;color-scheme:dark}
+:root[data-pt=light]{--bg:#fff;--card:#fff;--soft:#f2f2f2;--ink:#111;--mute:#5f5f5f;--line:#e2e2e2;color-scheme:light}:root[data-pt=dark]{--bg:#000;--card:#111;--soft:#1c1c1c;--ink:#f2f2f2;--mute:#a3a3a3;--line:#2b2b2b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+.scroll{overflow-x:auto}
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:18px 0 0}
+.top h1{font-size:clamp(32px,5vw,44px)}
+.top .sub{color:var(--mute);font-size:15px}
+#theme{margin-left:auto;min-height:40px}
+nav{display:flex;gap:4px;margin-top:10px}
+nav a{color:var(--mute);text-decoration:none;padding:12px 16px;font-weight:600;border-bottom:3px solid transparent;flex:none}
+nav a.on{color:var(--ink);border-bottom-color:var(--red)}
+@media(max-width:700px){.top{padding:10px 0;flex-wrap:nowrap}.top h1{font-size:24px}#theme{min-height:36px;padding:0 12px;font-size:14px}main .grid:not([style]):not(.sg):not(.sg3){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ftitle+.note{display:none}.top .sub{display:none}nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;padding-bottom:env(safe-area-inset-bottom);z-index:6}nav a{padding:14px 6px;font-size:14px;border-bottom:0;border-top:3px solid transparent}nav a.on{border-top-color:var(--red)}main{padding-bottom:150px}.savebar{position:fixed;left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);padding:10px 16px;margin:0!important;z-index:5}.savebar .note{display:none}.panel{padding:14px;border-radius:10px}.toast{bottom:130px!important}}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{padding:24px 0 60px}
+section[hidden]{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+label .guess{font-weight:400}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+fieldset{border:0;padding:0;margin:22px 0 0}
+legend{font:700 22px "Barlow Condensed",sans-serif;margin-bottom:10px}
+.street{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.sg{grid-template-columns:minmax(80px,130px) minmax(70px,100px) minmax(0,1fr)}
+@media(max-width:700px){main .sg{grid-template-columns:1fr 1fr}.sg input:last-child{grid-column:1/-1}}
+.street b{font-family:"Barlow Condensed";font-size:18px}
+@media(max-width:560px){.street{grid-template-columns:1fr}}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cards{display:inline-flex;gap:4px;vertical-align:middle}
+.c{display:inline-grid;place-items:center;width:30px;height:40px;border-radius:5px;background:#fff;color:#111;border:1px solid #bbb;font:700 15px Barlow,sans-serif;line-height:1}
+.c.r{color:var(--red)}.c.x{background:var(--soft);color:var(--soft);border-color:var(--line)}
+.big .c{width:46px;height:62px;font-size:22px}
+.table{display:grid;gap:10px}
+.hand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;cursor:pointer;text-align:left;width:100%;font-weight:400}
+.hand:hover{border-color:var(--mute)}
+.hand .meta{color:var(--mute);font-size:14px}
+.res{font:700 22px "Barlow Condensed";text-align:end}
+.pos{color:#2a9d5c}.neg{color:var(--red)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);margin:2px 4px 0 0}
+.tag.study{background:var(--gold);color:#2b2100}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin-bottom:20px}
+.kpi b{display:block;font:700 40px "Barlow Condensed"}
+.kpi span{color:var(--mute);font-size:14px}
+.bar{display:grid;grid-template-columns:56px minmax(0,1fr) 90px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar i{display:block;height:22px;border-radius:4px}
+.bar .t{position:relative;height:22px;background:var(--soft);border-radius:4px}
+.bar .t i{position:absolute;top:0}
+.bar .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:14px;font-weight:600}td.n,th.n{text-align:end}
+.rg{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;max-width:640px;margin-top:12px}.gc{aspect-ratio:1;display:grid;place-items:center;font:600 clamp(9px,1.8vw,14px) Barlow,sans-serif;background:var(--soft);color:var(--mute);border-radius:3px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:14px}.lg i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.sg3{grid-template-columns:repeat(3,minmax(0,1fr))}main .grid.sg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips button{min-height:40px;padding:0 12px}
+.sl{margin:6px 0}.sl b{font-family:"Barlow Condensed";font-size:18px;margin-right:6px}
+.ac{display:inline-block;margin:3px 6px 0 0;padding:3px 8px;border-radius:6px;background:var(--soft);font-size:14px}.ac.me{background:var(--red);color:#fff}.ac.fd{opacity:.55}.ac.vil{display:block;background:none;padding:2px 0;color:var(--mute)}
+.dec{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;margin:8px 0}
+.mx{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:14px}.mx i{font-style:normal;color:var(--mute);margin-right:4px}
+tr.ch td{font-weight:700}
+dialog{max-height:92vh;overflow:auto}
+.note{color:var(--mute);font-size:14px}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(720px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 14px;margin:16px 0}
+.dl dt{color:var(--mute);font-size:14px}.dl dd{margin:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script>try{const t=localStorage.getItem('poker-theme');if(t)document.documentElement.dataset.pt=t}catch{}</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Cash game hand tracker</h1><span class="sub" id="sync">Loading your hands…</span><button id="theme" type="button" aria-label="Switch theme">Dark</button></div>
+  <nav class="scroll"><a href="#sessions" id="n-sessions">Sessions</a><a href="#log" id="n-log">Log a hand</a><a href="#hands" id="n-hands">Hands</a><a href="#stats" id="n-stats">Stats</a><a href="#ranges" id="n-ranges">Ranges</a></nav>
+</div></header>
+
+<main class="wrap">
+<section id="v-sessions">
+<form class="panel" id="sf">
+  <h2 style="font-size:32px">Start a session</h2>
+  <div class="grid" style="margin-top:14px">
+    <label>Date<input type="date" id="s-date" required></label>
+    <label>Game<select id="s-game"><option value="NLHE">No-Limit Hold'em</option><option value="PLO">PLO</option><option value="Other">Other</option></select></label>
+    <label>Stakes (blinds)<input id="s-stakes" placeholder="1/2"></label>
+    <label>Players at table<select id="s-seats"><option>6</option><option>9</option><option>8</option><option>2</option><option>3</option><option>4</option><option>5</option><option>7</option></select></label>
+    <label>Site or venue<input id="s-site"></label>
+    <label>Mental state (1–5)<select id="s-mental"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  </div>
+  <label style="margin-top:14px">Session notes<input id="s-notes" placeholder="Table dynamics, how you felt"></label>
+  <div class="row" style="margin-top:16px"><button class="go" type="submit">Start session and log hands</button></div>
+</form>
+<h2 style="font-size:28px;margin:28px 0 12px">Your sessions</h2>
+<div class="table" id="slist"></div>
+<div class="panel" id="backup" style="margin-top:24px" hidden><h3 style="font-size:22px">Backup</h3><p class="note" style="margin:4px 0 12px">Your hands are saved in this browser on this device only. Download a backup now and then. Restore it on another device, or after clearing browser data.</p>
+<div class="row"><button type="button" id="bk-dl">Download backup</button><label style="display:inline-grid;color:var(--ink)"><span class="note">Restore from a backup file</span><input type="file" id="bk-up" accept=".json,application/json"></label></div></div>
+</section>
+
+<section id="v-log" hidden>
+<form class="panel" id="f">
+  <div class="row" style="justify-content:space-between"><h2 style="font-size:32px" id="ftitle">Log a hand</h2><span class="note">All amounts in big blinds, so stats compare across stakes.</span></div>
+  <fieldset><legend>Setup</legend><div class="grid">
+    <label style="grid-column:1/-1">Session<select id="sess" required></select></label>
+    <label>Hero position<select id="pos"><option>BTN</option><option>CO</option><option>HJ</option><option>LJ</option><option>UTG+2</option><option>UTG+1</option><option>UTG</option><option>SB</option><option>BB</option></select></label>
+    <label>Effective stack (bb)<input id="stack" type="number" step="any" placeholder="100"></label>
+    <label>Hole cards<input id="hole" placeholder="AhKs" autocomplete="off"></label>
+    <label>Pot type<select id="ptype"><option>SRP</option><option>3BP</option><option>4BP</option><option>5BP</option><option>limped</option></select></label>
+    <label>Villain position<select id="vpos"><option value="">—</option><option>BTN</option><option>CO</option><option>HJ</option><option>LJ</option><option>UTG+1</option><option>UTG</option><option>SB</option><option>BB</option><option>Multiway</option></select></label>
+    <label>Villain type<select id="vtype"><option value="">—</option><option value="unknown">Unknown</option><option value="reg">Reg</option><option value="rec">Rec</option></select></label>
+  </div></fieldset>
+  <fieldset><legend>Action, step by step</legend>
+    <p class="note" style="margin:-4px 0 10px">Tap who acts and what they do, yours and your opponents'. Skipped players fold (or check if nothing is bet). The pot is tracked for you. Blinds 0.5 / 1bb.</p>
+    <div class="grid sg3"><label>Flop<input id="b1" placeholder="Qh7c2d" autocomplete="off"></label><label>Turn<input id="b2" placeholder="Ts" autocomplete="off"></label><label>River<input id="b3" placeholder="3s" autocomplete="off"></label></div>
+    <div id="alog" style="margin-top:12px"></div>
+    <div id="abuild" class="panel" style="background:var(--soft);margin-top:10px">
+      <div id="anext" style="font-weight:600"></div>
+      <div class="row chips" id="aseat" style="margin-top:8px"></div>
+      <div class="row" id="abtn" style="margin-top:8px"></div>
+      <div class="row" id="asize" style="margin-top:8px"><input id="aamt" type="number" step="any" placeholder="Bet / raise to (bb)" style="flex:0 1 190px"><span id="aquick" class="row" style="gap:6px"></span></div>
+      <div class="row" style="margin-top:8px"><button type="button" id="aundo">Undo last</button><button type="button" id="aclr">Clear actions</button></div>
+    </div>
+  </fieldset>
+  <fieldset><legend>Outcome and review</legend><div class="grid">
+    <label>Result (bb, + or −)<input id="res" type="number" step="any" placeholder="+12.5"></label>
+    <label>Final pot (bb)<input id="pot" type="number" step="any"></label>
+    <label>Went to showdown<select id="sd"><option value="">—</option><option>Yes</option><option>No</option></select></label>
+    <label>Villain cards<input id="vcards" placeholder="QsJs" autocomplete="off"></label>
+    <label>Self-rating<select id="rate"><option value="">—</option><option>Played well</option><option>Unsure</option><option>Small mistake</option><option>Big mistake</option></select></label>
+    <label>Tags <span class="guess">comma separated</span><input id="tags" placeholder="bluff-catch, monotone"></label>
+  </div>
+  <label style="margin-top:14px">Notes and what you would do differently<textarea id="notes"></textarea></label>
+  <label style="margin-top:10px;display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="study" style="width:22px;min-height:22px"> Flag for solver review</label>
+  </fieldset>
+  <details style="margin-top:20px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">More fields (optional)</summary><div class="grid" style="margin-top:10px">
+    <label>Rake (bb)<input id="rake" type="number" step="any"></label>
+    <label>All-in EV (bb)<input id="aev" type="number" step="any"></label>
+          </div>
+  <label style="margin-top:14px">Raw hand history<textarea id="raw" placeholder="Paste the site's hand history text, for import later"></textarea></label></details>
+  <div class="row savebar" style="margin-top:20px"><button class="go" type="submit" id="save" style="flex:1 1 auto;max-width:320px">Save hand</button><button type="button" id="clear">Clear</button><span class="note" id="preview"></span></div>
+</form>
+</section>
+
+<section id="v-hands" hidden>
+  <div class="row" style="margin-bottom:14px">
+    <input id="q" placeholder="Search cards, tags, notes" style="flex:1 1 220px">
+    <select id="fsess" style="flex:0 1 220px"></select>
+    <select id="fpos" style="flex:0 1 150px"><option value="">All positions</option><option>BTN</option><option>CO</option><option>HJ</option><option>LJ</option><option>UTG+1</option><option>UTG</option><option>SB</option><option>BB</option></select>
+    <select id="fview" style="flex:0 1 170px"><option value="">All hands</option><option value="study">Flagged for review</option><option value="mistake">Mistakes</option><option value="win">Winners</option><option value="loss">Losers</option></select>
+  </div>
+  <div class="table" id="list"></div>
+</section>
+
+<section id="v-stats" hidden>
+  <div class="row" style="margin-bottom:16px"><label style="flex:0 1 320px">Show stats for<select id="ssess"></select></label></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="panel"><h3 style="font-size:24px">Result by position</h3><p class="note" style="margin:4px 0 10px">Average bb won per hand from each seat. Bars grow right for winning, left for losing.</p><div id="bars"></div></div>
+  <div class="panel" style="margin-top:20px"><h3 style="font-size:24px">Where EV is lost</h3><p class="note" style="margin:4px 0 10px">From hands you asked for feedback on. Estimated bb lost per spot, biggest first.</p><div id="leaks"></div></div>
+  <div class="panel" style="margin-top:20px" id="bysess"><h3 style="font-size:24px">By session</h3><div id="stable" class="scroll"></div></div>
+</section>
+<section id="v-ranges" hidden>
+  <h2 style="font-size:36px">Preflop ranges, 100bb cash</h2>
+  <p class="note" style="margin:6px 0 16px;max-width:70ch">Simplified solver baselines: opens to 2.5bb (2.3bb early, SB 3bb), 3-bets about 3x in position and 4x out of position. Borderline hands are mixed in real solver output, so check those in a solver. Suited hands are above the diagonal, offsuit below.</p>
+  <div class="row" id="r-fmt"></div>
+  <div class="row" id="r-act" style="margin-top:10px"></div>
+  <p id="r-why" style="margin:12px 0 4px;max-width:70ch"></p>
+  <div class="row" id="r-seat" style="margin-top:8px"></div>
+  <div id="r-out"></div>
+  <p class="note" style="margin-top:18px">Sources (general references, not exact solver output): <a href="https://www.pokerstrategy.com/strategy/bss/no-limit-6-max-preflop-ranges/">PokerStrategy</a>, <a href="https://www.vip-grinders.com/poker-strategy/ranges/">VIP-Grinders</a>, <a href="https://www.pokerskill.com/charts/opening-ranges/">PokerSkill</a>.</p>
+</section>
+</main>
+
+<script type="text/plain" id="guide">
+# Shared decision record format (all street research threads use this)
+
+Every research file (`moves-preflop.md`, flop, turn/river) describes spots as **decision nodes** in the format below, so the tracker can use one schema and one review screen. The full background is in `per-step-ev-feedback.md`.
+
+## 1. Spot entry (markdown, for the research files)
+
+```
+### <Spot id>: <short name>            e.g. PF-RFI-CO: CO open, folded to
+- Street: preflop | flop | turn | river
+- Hero: <position>, IP|OOP          Facing: <action + size, or "nothing">
+- Pot / to call / stack (bb): <P> / <C> / <S>     SPR: <S/P>
+- Options (action @ size → GTO freq · EV note):
+  - fold → 0.00
+  - call → ...
+  - raise 3x → ...
+- Who gets which option (range split): value / bluff / call / fold groups
+- Key metrics: pot odds, MDF, fold equity needed, equity vs range (whichever apply)
+- Rationale rules: the 1–3 template ids from section 4 that explain this spot
+- Common mistakes: the top 1–3 errors, with an estimated EV loss
+```
+
+## 2. Record fields (JSON, for the tracker)
+
+```jsonc
+{
+  "spot_id": "PF-RFI-CO",
+  "street": "preflop",
+  "actor": "hero", "position": "CO", "in_position": true,
+  "facing": { "action": "none|bet|raise|limp", "amount_bb": 0, "size_pct_pot": null },
+  "pot_before_bb": 1.5, "to_call_bb": 0, "stack_behind_bb": 100, "spr": null,
+  "board": "",                          // "" preflop, "Ah7c2d" etc. later
+  "options": [
+    { "action": "fold",  "size_bb": 0,   "size_pct_pot": null, "ev_bb": 0.0,  "gto_freq": 0.72 },
+    { "action": "raise", "size_bb": 2.5, "size_pct_pot": null, "ev_bb": 0.18, "gto_freq": 0.28 }
+  ],
+  "chosen_index": 1,
+  "ev_loss_bb": 0.0,                     // best ev_bb minus chosen ev_bb
+  "ev_loss_pct_pot": 0.0,
+  "hand_equity": null,                   // vs the opponent's continuing range, 0–1
+  "pot_odds_needed": null,               // C / (P + C)
+  "fold_equity_needed": null,            // B / (P + B)
+  "mdf": null,                           // P / (P + B)
+  "hand_class": "value|bluff|bluff_catcher|draw|showdown|air|marginal",
+  "verdict": "best|acceptable|mistake|blunder",
+  "rationale_ids": ["R-PREFLOP-RANGE"],
+  "rationale": "string, filled from the templates",
+  "ev_source": "solver|heuristic|chart|manual"
+}
+```
+
+- **Allowed actions:** `fold, check, call, bet, raise, allin, limp, post`.
+- **Units:** big blinds. Sizing is `size_bb`, plus `size_pct_pot` postflop.
+- **Verdict thresholds (shared):** `best` = the highest EV or a GTO frequency of 30% or more; `acceptable` = EV loss under 0.1bb, or GTO frequency 5–30%; `mistake` = 0.1–1bb; `blunder` = more than 1bb.
+- **Spot ids:** `PF-` preflop, `FL-` flop, `TU-` turn, `RI-` river, then a short tag (e.g. `FL-CBET-SRP-IP`).
+
+## 3. Rationale template ids (shared list; add new ids at the end, never rename)
+
+| id | Template |
+|---|---|
+| R-POT-ODDS | "You needed {pot_odds}% equity to call and had about {eq}%." |
+| R-OVERFOLD | "Folding gave up a profitable call: {eq}% equity vs {pot_odds}% needed." |
+| R-FOLD-EQ | "This bluff needs folds {fe_needed}% of the time; their range folds about {fe}%." |
+| R-MISSED-VALUE | "Betting gets value from worse hands like {examples}; checking gives a free card." |
+| R-RANGE-ADV | "This board favours {player}'s range ({reason}), so a small, frequent bet works." |
+| R-NUT-ADV | "{player} has more of the strongest hands here, so a large or overbet size is best." |
+| R-MIXED | "GTO plays this both ways ({freq_a}% / {freq_b}%); either is fine." |
+| R-BLOCKER | "Your {card} blocks {combos}, making this a good bluff (or a bad bluff-catcher)." |
+| R-MDF | "You must keep about {mdf}% of your range here; folding this hand over-folds." |
+| R-SPR | "With SPR {spr}, {hand_class} is committed; don't fold to one more bet." |
+| R-PREFLOP-RANGE | "{hand} isn't in the {seat} {action} range (about {range_pct}%); {better_action} it." |
+| R-POSITION | "Out of position this hand plays poorly as a call; 3-bet or fold instead." |
+| R-PLAYABILITY | "{hand} is suited/connected and realises its equity well, so it's worth playing here." |
+| R-DOMINATION | "{hand} is often dominated by the {seat} range (e.g. {dominators}); folding is best." |
+| R-STACK-COMMIT | "At {stack}bb, a 4-bet of this size commits you; only bet hands that can call a jam, or pure bluffs." |
+
+
+# Preflop moves: every decision spot, options, EV and rationale
+
+Format: `decision-format.md`. Ranges: `preflop-gto-ranges.md` (6-max and 8-max).
+**Assumptions:** 100bb cash, opens 2.5bb (SB 3bb), 3-bet 3x IP / 4x OOP, 4-bet about 2.2–2.5x, 5-bet = all-in. EVs are **approximate solver-style values in bb** to show scale (ev_source `chart`). Exact values need a solver export.
+
+## Quick maths for every preflop node (precomputed for these sizes)
+
+| Spot | Pot before | To call | Pot odds needed | Fold equity a pure bluff needs |
+|---|---|---|---|---|
+| Open 2.5bb, folded to you | 1.5 | 0 | — | 2.5 / 4 = **62%** (everyone behind must fold) |
+| BB vs BTN 2.5bb open | 4.0 | 1.5 | 1.5 / 5.5 = **27%** | 3-bet to 11: about 61% |
+| IP 3-bet to 7.5 vs a 2.5 open | 4.0 | — | — | 7.5 / 11.5 = **65%** |
+| Opener facing an IP 3-bet to 7.5 | 11.5 | 5.0 | 5 / 16.5 = **30%** | 4-bet to 22: 19.5 / 31 = **63%** |
+| Opener facing an OOP 3-bet to 10 | 13.5 | 7.5 | 7.5 / 21 = **36%** | 4-bet to 24: about 60% |
+| 3-bettor facing a 4-bet to 22 | 31.0 | 14.5 | 14.5 / 45.5 = **32%** | 5-bet jam: 92.5 / 123.5 = **75%** |
+| 4-bettor facing a 5-bet jam | 123.5 | 78.0 | 78 / 201.5 = **39%** | — |
+
+**Rule:** a calling hand also needs *equity realisation*. Out of position or with dominated hands, add about 5–10% to the pot odds needed. This is why OOP calls are rare except in the BB.
+
+---
+
+### PF-RFI-{SEAT}: first to act, folded to you (UTG / UTG+1 / LJ / HJ / CO / BTN)
+- Hero: any non-blind seat. Facing: nothing. Pot / to call / stack: 1.5 / 0 / 100
+- Options:
+  - fold → 0.00 · GTO about 52% (BTN) to 86% (8-max UTG)
+  - raise 2.5bb → AA about +2.5 (UTG) to +2.9 (BTN); edge opens about +0.02 to +0.10
+  - limp → not used in GTO from these seats (EV below raising or folding)
+- Range split: open every hand in the seat chart. Fold the rest. Near the edge, play suited hands (A2s, K9s, 65s) over offsuit ones (A9o, KTo).
+- Key metrics: open %, plus fold equity needed (62%) vs players left behind. Late seats have fewer players to get past.
+- Rationale ids: R-PREFLOP-RANGE, R-PLAYABILITY, R-DOMINATION
+- Common mistakes: opening offsuit broadways or weak aces from UTG (−0.1 to −0.3 each), over-folding the BTN (missing about +0.05–0.15 per hand), limping (−0.05 to −0.2).
+
+### PF-RFI-SB: folded to the small blind
+- Hero: SB, OOP vs BB. Pot / to call / stack: 1.5 / 0.5 / 100
+- Options:
+  - fold → 0.00 (the 0.5 already posted is sunk)
+  - raise 3bb → about 40–45% of hands as a raise-only strategy
+  - limp (complete) → in modern solvers, a mix of limping and raising raises the total EV slightly (about +0.02bb per hand). Simple charts use raise-or-fold.
+- Range split: raise-or-fold is simplest (`preflop-gto-ranges.md`). With a limp strategy, limp the medium hands (K8o, Q7s, 86o) and raise both value and bluffs.
+- Rationale ids: R-PREFLOP-RANGE, R-POSITION
+- Common mistakes: folding too much (SB folds over 65%, which loses about 0.1bb per orbit), opening OOP hands too big or too small.
+
+### PF-VS-OPEN-IP: someone opened and you're behind them in position (HJ–BTN)
+- Facing: raise 2.5bb. Pot / to call: 4.0 / 2.5 (1.5 from the blinds). Pot odds: 2.5 / 6.5 = 38%.
+- Options:
+  - fold → 0.00 · most of the range
+  - call → mainly from the BTN: pairs 22–JJ, suited broadways, suited connectors, AQo. Calls from HJ/CO are mostly replaced by a 3-bet-or-fold strategy.
+  - 3-bet 7.5bb → value QQ+/AK (+3 to +6bb), plus linear hands (TT, AQ, AJs, KQs) and suited blocker bluffs (A5s–A2s).
+- Range split: against early opens, play tight and polarised. Against CO/BTN opens, play wider and linear.
+- Key metrics: 3-bet % by opener seat (about 6% vs UTG, 12% vs CO from the BTN), cold call %.
+- Rationale ids: R-POSITION, R-BLOCKER, R-DOMINATION, R-PREFLOP-RANGE
+- Common mistakes: flatting KJo/ATo vs an early open (dominated: −0.1 to −0.3), 3-bet bluffing with offsuit junk, flatting from the CO with the blinds still to act (the squeeze risk loses EV).
+
+### PF-VS-OPEN-SB: SB facing an open
+- Facing: raise 2.5bb. Pot / to call: 4.0 / 2.0. OOP against both players.
+- Options: fold (most) / call (rare in GTO: under 3%) / 3-bet to 10–11bb (3-bet or fold).
+- Range split: 3-bet value TT+/AQ+, plus suited aces, suited broadways, suited connectors (more vs BTN). Fold the rest.
+- Rationale ids: R-POSITION, R-BLOCKER
+- Common mistakes: flatting (OOP, with the BB able to squeeze behind: about −0.1 to −0.2 per call), 3-betting too small.
+
+### PF-BB-DEF: BB facing an open (including vs SB)
+- Facing: raise 2.5bb from a seat (or 3bb from SB). Pot / to call: 4.0 / 1.5 → **27%** equity needed (vs SB 3bb: 2 / 6 = 33%).
+- Options:
+  - fold → 0.00
+  - call → largest group: about 55–65% of hands vs BTN, about 25–30% vs UTG
+  - 3-bet to 11bb (12bb vs SB) → about 9–15%, polarised vs early opens, wider vs BTN/SB
+- Range split: defend almost any suited hand vs a BTN open, plus offsuit connected hands and offsuit Ax/Kx. Fold weak offsuit hands (T4o, 83o).
+- Key metrics: BB defend % by opener seat, BB 3-bet %, MDF (about 60% vs 2.5x before rake).
+- Rationale ids: R-POT-ODDS, R-MDF, R-PLAYABILITY, R-DOMINATION
+- Common mistakes: over-folding vs a BTN open (the most common leak: about −5 to −15bb/100), defending dominated offsuit hands vs UTG.
+
+### PF-VS-LIMP: someone limped in front of you (iso spot, mainly live or soft games)
+- Facing: limp 1bb. Pot: 2.5.
+- Options: fold / over-limp / raise to about 4bb + 1bb per limper (iso).
+- Range split: iso-raise a range a bit tighter than your RFI chart, linear. Over-limp only from the SB, or with small pairs and suited connectors when several players have limped.
+- Rationale ids: R-POSITION, R-PLAYABILITY (an exploit spot: limpers aren't in the GTO tree)
+- Common mistakes: limping behind with offsuit broadways, isolating too small.
+
+### PF-SQUEEZE: open + one or more callers before you
+- Facing: raise 2.5 + call 2.5. Pot: 6.5.
+- Options: fold / call / squeeze 3-bet to about 11–13bb IP, 13–15bb OOP.
+- Range split: tighter value than a normal 3-bet (QQ+, AK, JJ mix), plus blocker bluffs (A5s, KTs). A cold caller's range is capped, so fold equity is high.
+- Rationale ids: R-FOLD-EQ, R-BLOCKER
+- Common mistakes: squeezing too small (it gives both players good odds), calling a lot in a multiway pot OOP.
+
+### PF-VS-3BET-IP: you opened, a player in the blinds 3-bet (you're IP)
+- Facing: 3-bet to 10–11bb. Pot / to call: about 13.5 / 7.5–8.5 → about 36% needed.
+- Options: fold (about 45–55%) / call (about 30–40%) / 4-bet to about 24bb (about 10–12%).
+- Range split: 4-bet QQ+, AK, plus bluffs A5s–A3s, K9s. Call pairs, suited broadways and some suited connectors (BTN is widest), AJo+, KQo. Fold weak offsuit hands and small suited Kx/Qx.
+- Rationale ids: R-POT-ODDS, R-POSITION, R-BLOCKER
+- Common mistakes: over-folding to blind 3-bets with the BTN range (big leak), flatting AK (a 4-bet is better).
+
+### PF-VS-3BET-OOP: you opened, a player behind you 3-bet (you're OOP)
+- Facing: 3-bet to 7.5bb. Pot / to call: 11.5 / 5.0 → **30%** needed, but OOP realisation is poor.
+- Options: fold (about 55–65%) / call (about 25–35%) / 4-bet to about 22bb (about 8–10%).
+- Range split by opener seat:
+  - UTG: 4-bet QQ+, AK (A5s mix). Call JJ–88, AQs, AJs, KQs.
+  - CO: 4-bet QQ+, AK, plus A5s–A3s and some KJs/KTs. Call JJ–66, AQs–A9s, KQs–KTs, QJs, JTs, AQo.
+- Rationale ids: R-POSITION, R-DOMINATION, R-BLOCKER
+- Common mistakes: calling offsuit hands (AJo, KQo) OOP (−0.2 to −0.5), never 4-bet bluffing (it makes your 4-bets easy to read).
+
+### PF-VS-4BET: you 3-bet and they 4-bet
+- Facing: 4-bet to about 22bb. Pot / to call: 31 / 14.5 → **32%** needed. Stack behind about 78.
+- Options: fold (most of the range, including all bluffs) / call (about 15–25%) / 5-bet jam (about 8–12% of your 3-bet range).
+- Range split: jam KK+, AKs (QQ and AKo mix vs late seats). Call QQ–JJ (mix), AKo, AQs (IP), some suited Ax with a blocker. Fold the rest.
+- Rationale ids: R-POT-ODDS, R-STACK-COMMIT, R-BLOCKER
+- Common mistakes: calling a 4-bet OOP with TT/AQo (−1 to −2bb), folding QQ to a late-seat 4-bet.
+
+### PF-VS-5BET: you 4-bet and they jammed
+- Facing: all-in about 100bb. Pot / to call: 123.5 / 78 → **39%** needed.
+- Options: fold / call.
+- Range split: call QQ+, AK. JJ calls vs a wide BB/SB 5-bet range. Fold every 4-bet bluff.
+- Key metric: your equity vs their jam range (QQ+/AK): AK has about 40–46%, QQ about 41%, JJ about 36%.
+- Rationale ids: R-POT-ODDS
+- Common mistakes: folding AK or QQ (−5 to −10bb), calling with JJ vs a tight early-seat range (−3 to −6bb).
+
+---
+
+## Per-hand review checklist (what the tracker should run on every preflop decision)
+
+1. Look up the spot (`spot_id`) from position + action so far.
+2. Check whether the hand is in the chosen action's range in `preflop-gto-ranges.md`. If it's out of range, mark it `mistake` and pick R-PREFLOP-RANGE.
+3. If it's a mixed hand (the chart marks it with mix), mark it `acceptable` with R-MIXED.
+4. For calls, compute pot odds from the actual sizes (see the quick maths table) and add the right R-POT-ODDS / R-POSITION text.
+5. Store the options with their approximate EV, gto_freq, chosen_index and ev_loss_bb.
+
+## Data the build thread needs
+- Range lookups: `{ format: "6max|8max", spot_id, seat, vs_seat, action: "raise|call|3bet|4bet|jam|fold", hands: { "AKs": 1.0, "A5s": 0.5, ... } }` (frequency 0–1).
+- One table of approximate EV per hand for RFI by seat (169 hands × 8 seats) to calculate `ev_loss_bb`. This would need a one-time solver export; until then, use the `verdict` from range checks alone.
+
+
+# Flop moves: options, EV and rationale (6-max and 8-max, 100bb cash)
+
+Uses the shared format in `decision-format.md`. Pots assume 2.5bb opens (SB 3bb).
+
+**How far to trust the numbers**
+- **Frequencies** are published solver averages, tagged [A], [G] or [V] (sources at the end). They describe a **whole range**, not one hand.
+- **Solver EV per hand** was not published in any source found. EVs in section 4 are my own estimates from exact equities and the one-street formulas. Their limits are in section 5.
+- **Hand splits** ("who gets which option") are general theory unless tagged.
+- **8-max:** LJ to SB play like 6-max UTG to SB, so reuse those rows. For 8-max UTG and UTG+1, use the 6-max UTG row (my inference; no 8-max heads-up report was found).
+
+---
+
+## 1. Lookup tables
+
+### Who bets, by matchup (single-raised pot, all flops) [A]
+
+| Raiser vs caller | Raiser is | Raiser bets | Caller bets if checked to | Caller vs bet: fold / raise |
+|---|---|---|---|---|
+| BTN vs BB | IP | 85% (61% small, 24% big) | n/a (turn is dealt) | 44% / 20% |
+| CO vs BB | IP | 85% | n/a | 46% / 19% |
+| HJ vs BB | IP | 85% | n/a | 47% / 19% |
+| UTG vs BB | IP | 84% (61% small, 24% big) | n/a | 48% / 19% |
+| SB vs BB | OOP | 58% (45% small, 13% big) | 53% | 29% / 22% |
+| CO vs BTN | OOP | 28% (19% small, 9% big) | 67% | 27% / 24% |
+| HJ vs BTN | OOP | 31% | 66% | 27% / 24% |
+| UTG vs BTN | OOP | 36% | 66% | 28% / 26% |
+
+Small = 33% pot, big = 75% pot. The fold and raise columns average both sizes. BB leads into the raiser on only about 7–9% of flops.
+
+### How often the raiser bets, by board [A]
+
+| Board | BTN vs BB (IP) | SB vs BB (OOP) | CO vs BTN (OOP) |
+|---|---|---|---|
+| Ace-high | 84% | 62% | 18% |
+| King-high | 89% | 63% | 41% |
+| Queen-high | 95% | 70% | 20% |
+| Jack-high | 87% | 56% | 33% |
+| Ten-high | 81% | 51% | 29% |
+| Nine-high or lower | 77% | 45% | 29% |
+| Paired | 87% (80% small) | 59% | 44% |
+| Monotone | 78% | 33% | 29% |
+| Two-tone / rainbow | 84% / 89% | 55% / 65% | 26% / 32% |
+| Connected / disconnected (unpaired) | 76% / 87% | 45% / 60% | 24% / 25% |
+
+**Sources disagree on the exact level.** Report [A] allows only two bet sizes. [G] allows more sizes, up to 125% pot, and checks more: BTN vs BB bets 82% on K72r, 63% on KJ5r, 61% on 973r, 57% on T85r and 38% on AK3r. On ace-high boards out of position, [G] has UTG betting often against BTN, while [A] has CO betting rarely. **Trust the ordering of boards more than any single percentage.**
+
+### Size guide
+
+| Size | Use it when | Example (BTN vs BB unless noted) |
+|---|---|---|
+| 33% | You have the range advantage on a dry or paired board | K72r: 66% of the range bets 33% [G] |
+| 50–75% | Strong hands are vulnerable, or villain has many pairs that will call | 973r: 34% of the range bets 50–75% [G]. UTG vs BTN on K43r: about 76% [G] |
+| 125% | You hold far more of the nuts, and villain has many middling hands | AK3r: 33% [G]. T85r: 20% [G] |
+
+### Pot math
+
+| Bet | Equity needed to call | Folds a pure bluff needs | MDF |
+|---|---|---|---|
+| 33% | 20% | 25% | 75% |
+| 50% | 25% | 33% | 67% |
+| 75% | 30% | 43% | 57% |
+| 125% | 36% | 56% | 44% |
+
+---
+
+## 2. Decision spots
+
+### FL-CBET-SRP-IP: raiser in position, checked to
+- Street: flop
+- Hero: BTN (also CO, HJ, UTG vs BB), IP. Facing: check
+- Pot / to call / stack: 5.5 / 0 / 97.5. SPR: 17.7
+- Options (range frequency for BTN vs BB [A]):
+  - check → 15% · keeps the pot small and realises equity for free
+  - bet 33% → 61% · wins the pot when BB folds, and risks little
+  - bet 75% → 24% · more value and protection, but fewer worse hands call
+  - bet 125% → 0–33% by board [G] · only with a nut advantage
+- Who gets which option:
+  - Value bet: top pair or better, and overpairs. Go bigger on wet boards.
+  - Bluff: open-enders, flush draws, gutshots, overcards with backdoor draws
+  - Check: middling pairs, weak ace-high with showdown value, a few traps
+- Key metrics: fold equity needed 25% (33% pot) or 43% (75% pot)
+- Rationale rules: R-RANGE-ADV, R-NUT-ADV, R-MISSED-VALUE
+- Common mistakes: checking back top pair on a wet board (about 1bb or more, estimate); betting small with vulnerable strong hands; betting every hand on low connected boards
+
+### FL-CBET-SRP-OOP: raiser out of position against a cold-caller
+- Street: flop
+- Hero: UTG, HJ or CO vs BTN, OOP. Facing: nothing
+- Pot / to call / stack: 6.5 / 0 / 97.5. SPR: 15
+- Options (CO vs BTN [A]): check → 72%, bet 33% → 19%, bet 75% → 9%
+- By board (UTG vs BTN [G]): check about 97% on Q96r and 99% on 432r. Bet about 96%, nearly all small, on KQ6r. Bet about 90%, mostly 50–75%, on K43r.
+- Who gets which option:
+  - Check: most of the range, **including strong hands**, so the checking range can call and raise
+  - Bet: high-card boards that hit the opener and miss BTN's pairs
+- Rationale rules: R-OOP-CHECK (new), R-RANGE-ADV
+- Common mistakes: automatic c-betting; checking only weak hands, so BTN can bet freely
+
+### FL-CBET-BVB: SB raiser against BB
+- Street: flop
+- Hero: SB, OOP. Facing: nothing
+- Pot / to call / stack: 6 / 0 / 97. SPR: 16
+- Options [A]: check → 42%, bet 33% → 45%, bet 75% → 13%
+- By board: most betting on Q-T-2r (91%); least on 7-6-5 two-tone (18%) and monotone boards (33% on average)
+- Who gets which option: as in the IP c-bet spot, but check more middling pairs and some strong hands
+- Rationale rules: R-RANGE-ADV, R-OOP-CHECK
+- Common mistakes: betting low connected boards, where BB has more straights and two pairs
+
+### FL-VS-CBET-BB: big blind facing a c-bet
+- Street: flop
+- Hero: BB, OOP. Facing: bet 33% (1.8bb)
+- Pot / to call / stack: 7.3 after the bet / 1.8 / 97.5. SPR: 17.7 at the start of the flop
+- Options vs BTN (both sizes together [A]): fold → 44%, call → 36%, raise → 20%
+- By board: vs 33% on 973r, fold 30 / call 53 / raise 17 [G]. Vs 33% on K44r, fold 41 / call 39 / raise 17 [G]. Vs 125% on 973r, fold 58 / call 36 / raise 5 [G].
+- Who gets which option:
+  - Raise to about 3–3.5x: sets, two pair, some strong top pairs, plus open-enders, flush draws and gutshots with backdoor draws
+  - Call: any pair, most draws, the best overcards
+  - Fold: no pair, no draw and no useful backdoor
+- Key metrics: 20% equity needed vs 33% pot, 30% vs 75%. MDF is only a guide, because BB's range is weaker here and solvers fold more than MDF allows.
+- Rationale rules: R-POT-ODDS, R-OVERFOLD, R-CHECK-RAISE (new)
+- Common mistakes: folding bottom pair or an open-ender to a small bet (1.5–2.8bb, estimate); almost never check-raising. A guide puts solver check-raising at 10–15% and typical low-stakes players at 6–8% [V].
+
+### FL-VS-CBET-IP: cold-caller in position facing a c-bet
+- Street: flop
+- Hero: BTN vs CO, HJ or UTG, IP. Facing: bet 33% or 75%
+- Pot / to call / stack: 8.6 after a 33% bet / 2.1 / 97.5
+- Options vs CO (both sizes [A]): fold → 27%, call → 49%, raise → 24%
+- Who gets which option: raise sets, two pair and strong draws; call pairs and overcards with backdoors; fold hands with no pair and no draw
+- Rationale rules: R-POT-ODDS, R-OVERFOLD, R-MIXED
+- Common mistakes: folding underpairs to a small bet on K-high or Q-high boards
+
+### FL-STAB-IP: caller in position after the raiser checks
+- Street: flop
+- Hero: BTN vs an early or middle opener (or BB vs SB), IP. Facing: check
+- Pot / to call / stack: 6.5 / 0 / 97.5
+- Options (BTN after CO checks [A]): check → 33%, bet 33% → 47%, bet 75% → 20%
+- By board: 60% on king-high, 72% on nine-high or lower, 73% on paired. BB vs SB bets 53% overall.
+- Who gets which option: bet pairs that need protection, value hands and draws; check hands with showdown value that dislike a check-raise
+- Key metrics: CO then folds 44%, calls 34% and **check-raises 23%**, because the checking range is strong
+- Rationale rules: R-MISSED-VALUE, R-FOLD-EQ
+- Common mistakes: reading the check as weakness and bluffing with hands that can't stand a raise
+
+### FL-VS-STAB-OOP: raiser checked, now facing a bet
+- Street: flop
+- Hero: CO vs BTN (or SB vs BB), OOP. Facing: bet 33% or 75%
+- Pot / to call / stack: 8.6 after a 33% bet / 2.1 / 97.5
+- Options [A]: CO vs BTN fold → 44%, call → 34%, raise → 23%. SB vs BB fold → 37%, call → 46%, raise → 18%.
+- Who gets which option: raise sets, strong overpairs and good draws; call top pair and middling pairs; fold unpaired hands with no draw
+- Rationale rules: R-POT-ODDS, R-CHECK-RAISE, R-OVERFOLD
+- Common mistakes: check-folding too much after checking a wide range
+
+### FL-VS-XR: c-bettor facing a check-raise
+- Street: flop
+- Hero: BTN vs BB, IP. Facing: raise from 1.8bb to 6bb
+- Pot / to call / stack: 13.3 / 4.2 / 95.7
+- Options (BTN vs BB [A]): fold → 51%, call → 38%, raise → 11%
+- Who gets which option: re-raise sets, two pair and a few strong draws; call top pair, overpairs and most draws; fold weak pairs without a backdoor, and air
+- Key metrics: 24% equity needed to call (4.2 / 17.5)
+- Rationale rules: R-POT-ODDS, R-BLOCKER, R-MIXED
+- Common mistakes: folding top pair to one raise; stacking off one pair with an SPR near 17
+
+### FL-CBET-3BP-OOP: 3-bettor out of position
+- Street: flop
+- Hero: SB vs BTN (3-bet to 12bb), OOP. Facing: nothing
+- Pot / to call / stack: 25 / 0 / 88. SPR: 3.5
+- Options [G]: check → 34%, bet 20–33% → 36%, bet 50% → 16%, bet 75% → 14%
+- By board: about 100% on most ace-high and king-high flops (KQ2r: mostly small). 654r checks 87%, because BTN has the straights, sets and two pairs.
+- Who gets which option: bet nearly everything on high boards; on low boards check overpairs too
+- Rationale rules: R-RANGE-ADV, R-SPR, R-OOP-CHECK
+- Common mistakes: betting every overpair on low connected boards
+
+### FL-CBET-3BP-IP: 3-bettor in position
+- Street: flop
+- Hero: BTN vs CO (3-bet to 7.5bb), IP. Facing: check
+- Pot / to call / stack: 16.5 / 0 / 92.5. SPR: 5.6
+- Options [G]: check → 20%, bet 20–33% → 54%, bet 50% → 23%
+- By board (100bb **tournament** solve [G]): check 47% on 876 two-tone and 34% on 552r; almost never check KQ5r
+- Rationale rules: R-RANGE-ADV, R-SPR
+- Common mistakes: large bets on ace-high boards, where a small bet does the same work
+
+### FL-VS-CBET-3BP: caller facing a c-bet in a 3-bet pot
+- Street: flop
+- Hero: BTN vs SB, IP. Facing: bet 33% (8.3bb)
+- Pot / to call / stack: 33.3 after the bet / 8.3 / 88. SPR: 3.5 at the start of the flop
+- Options: fold, call, raise (often all-in). **No published frequencies were found**, so leave them empty.
+- Who gets which option: continue with any pair, any real draw and ace-high with backdoors; raise sets and strong draws
+- Key metrics: 20% equity needed. MDF 75% as a rough ceiling.
+- Rationale rules: R-POT-ODDS, R-SPR
+- Common mistakes: folding middling pairs to a small bet
+
+### FL-CBET-MW: raiser against two callers
+- Street: flop
+- Hero: LJ vs SB and BB, IP (8-max [G]). Facing: two checks
+- Pot / to call / stack: 7.5 / 0 / 97.5. SPR: 13
+- Options: check → 34%, against 23% heads-up in the same study. Pot-size bets drop from 18% to 1%, so most bets are small.
+- Who gets which option: bet top pair with a good kicker or better, and strong draws; check weak pairs and air
+- Key metrics: both players must fold. If each folds 60%, a bluff works only 36% of the time.
+- Rationale rules: R-MULTIWAY (new), R-FOLD-EQ
+- Common mistakes: using heads-up bluff frequencies
+
+### 4-bet pots (SPR about 1.5–2) [A]
+The 4-bettor bets 73–82% in position. Out of position it is 58–66%, or 89% for SB vs BB. The caller raises 34–53% of the time, so choose bets you can call off with.
+
+---
+
+## 3. What to record on the flop
+
+All fields in `decision-format.md` apply. Add these:
+
+| Field | Values | Why |
+|---|---|---|
+| `matchup` | e.g. `BTN_vs_BB` | Picks the lookup row |
+| `role` | `raiser` / `caller` | Same board, opposite strategy |
+| `players_on_flop` | 2, 3, 4+ | Heads-up numbers don't apply multiway |
+| `high_card` | A, K, Q, J, T, `9-` | Table row |
+| `suits` | `rainbow` / `two_tone` / `monotone` | Table row |
+| `pairing` | `unpaired` / `paired` / `trips` | Table row |
+| `connected` | true if unpaired and all three ranks fall within four consecutive ranks (ace also low; check this against [A]) | Table row |
+| `range_freq` per option | 0–1 | Published range average. **Keep it separate from `gto_freq`**, which is for one hand. |
+
+The four board fields can all be computed from the board, so there is nothing extra to type.
+
+---
+
+## 4. Worked EV examples (my estimates, in bb)
+
+**Method:** exact equity over every turn and river. BTN has an approximate 44% opening range, and BB an approximate 35% calling range. BB folds its weakest 38% to a 33% bet and 55% to a 75% bet, which I set to match the 44% average in [A]. No future betting is modelled.
+
+**BTN after BB checks (pot 5.5)**
+
+| Board | Hand | Equity | Check | Bet 33% | Bet 75% | Reading |
+|---|---|---|---|---|---|---|
+| K♠7♥2♦ | A♥K♦ | 90% | 4.98 | 5.90 | 6.32 | Bet for value |
+| K♠7♥2♦ | 8♠8♣ | 68% | 3.74 | 4.44 | 4.46 | Both sizes about equal, so prefer small |
+| K♠7♥2♦ | Q♥J♥ | 42% | 2.33 | 2.17 | 2.38 | Too close to call |
+| K♠7♥2♦ | 6♣5♣ | 21% | 1.14 | 1.88 | 1.97 | A bluff gains because it rarely wins by checking |
+| 9♠7♥3♣ | K♥K♦ | 81% | 4.47 | 5.33 | 5.89 | Bet bigger on the wetter board |
+| 9♠7♥3♣ | J♠T♠ | 40% | 2.20 | 3.11 | 3.42 | Good semi-bluff |
+| 9♠7♥3♣ | A♣K♦ | 51% | 2.79 | 3.01 | 2.63 | Small bet or check |
+
+**BB facing 1.8bb (20% needed; call assumes BB realises 80% of its equity)**
+
+| Board | Hand | Equity | Fold | Call | Reading |
+|---|---|---|---|---|---|
+| K♠7♥2♦ | 7♠6♠ | 63% | 0 | 2.76 | Never fold |
+| K♠7♥2♦ | J♠T♠ | 34% | 0 | 0.67 | Close; backdoors matter |
+| K♠7♥2♦ | 9♦8♦ | 27% | 0 | 0.16 | About break-even |
+| 9♠7♥3♣ | 8♠6♠ | 45% | 0 | 1.47 | Call or raise |
+| 9♠7♥3♣ | K♦Q♣ | 37% | 0 | 0.90 | Continue vs a small bet |
+| 9♠7♥3♣ | J♦2♦ | 18% | 0 | −0.47 | Fold |
+
+---
+
+## 5. Rules for the build thread
+
+1. **Don't grade check, bet or raise from the simple EV formula alone.** In my test it gave a J♦2♦ check-raise on 973r +1.74bb, because it assumes a 50% fold rate and no more betting after a call. It overrates aggression. Use the board and matchup tables, and show such EVs as "estimate" with no `mistake` or `blunder` badge until solver data is imported.
+2. **Call vs fold is safer to grade**, when equity is well clear of the pot odds. I suggest leaving it ungraded within 5 points either side.
+3. **Don't put range averages in `gto_freq`.** The rule "30% or more = best" would then mark bad hands as best plays. Leave `gto_freq` null and fill `range_freq`.
+4. **Raises need their own formula.** With `P0` = pot before villain's bet `B`, and hero raising to `R`: `EV = fe × (P0 + B) + (1 − fe) × [eq_called × (P0 + 2R) − R]`. Folds needed = `R / (P0 + B + R)`.
+5. **`P` means two things** in the shared format. For pot odds it includes villain's bet. For MDF it is the pot before the bet. `pot_before_bb` should be the pot at hero's turn, so MDF = `(pot_before_bb − bet) / pot_before_bb`.
+6. **Don't fire R-MDF for BB on the flop.** Solvers fold more than MDF there.
+7. **New rationale ids to add to the shared list:**
+
+| id | Template |
+|---|---|
+| R-OOP-CHECK | "Out of position on this board, {position} checks about {check_pct}% of the range, including strong hands." |
+| R-CHECK-RAISE | "{hand} works as a check-raise: it {gets value / has {outs} outs when called}." |
+| R-MULTIWAY | "With {n} opponents, a bluff needs all of them to fold, so bet stronger hands and use smaller sizes." |
+
+### Example record
+
+```json
+{
+  "spot_id": "FL-VS-CBET-BB", "street": "flop", "actor": "hero",
+  "position": "BB", "in_position": false,
+  "matchup": "BTN_vs_BB", "role": "caller", "players_on_flop": 2,
+  "facing": { "action": "bet", "amount_bb": 1.8, "size_pct_pot": 33 },
+  "pot_before_bb": 7.3, "to_call_bb": 1.8, "stack_behind_bb": 97.5, "spr": 17.7,
+  "board": "Ks7h2d", "high_card": "K", "suits": "rainbow",
+  "pairing": "unpaired", "connected": false,
+  "options": [
+    { "action": "fold", "size_bb": 0, "size_pct_pot": null, "ev_bb": 0.0, "gto_freq": null, "range_freq": 0.44 },
+    { "action": "call", "size_bb": 1.8, "size_pct_pot": null, "ev_bb": 2.76, "gto_freq": null, "range_freq": 0.36 },
+    { "action": "raise", "size_bb": 6.0, "size_pct_pot": null, "ev_bb": null, "gto_freq": null, "range_freq": 0.20 }
+  ],
+  "chosen_index": 0, "ev_loss_bb": 2.76, "ev_loss_pct_pot": 37.8,
+  "hand_equity": 0.63, "pot_odds_needed": 0.20, "fold_equity_needed": null, "mdf": 0.75,
+  "hand_class": "bluff_catcher", "verdict": "blunder",
+  "rationale_ids": ["R-OVERFOLD"],
+  "rationale": "Folding gave up a profitable call: 63% equity vs 20% needed.",
+  "ev_source": "heuristic"
+}
+```
+
+---
+
+## Sources
+
+- **[A]** ARTGTO flop reports, 6-max cash, 100bb, 5% rake capped at 3bb, 33% and 75% bets only: [all matchups](https://artgto.com/learn/flop-reports/), [BTN vs BB](https://artgto.com/learn/flop-reports/btn-vs-bb-single-raised-pot/), [SB vs BB](https://artgto.com/learn/flop-reports/sb-vs-bb-single-raised-pot/), [CO vs BTN](https://artgto.com/learn/flop-reports/co-vs-btn-single-raised-pot/)
+- **[G]** GTO Wizard blog, 100bb: [overbetting the flop](https://blog.gtowizard.com/overbetting-the-flop-in-cash-games/), [c-betting out of position](https://blog.gtowizard.com/c-betting-as-the-oop-preflop-raiser/), [3-bet pots in cash games](https://blog.gtowizard.com/crush-3-bet-pots-oop-in-cash-games/), [3-bet pots in position (tournament)](https://blog.gtowizard.com/c-betting-ip-in-3-bet-pots/), [two callers (8-max)](https://blog.gtowizard.com/playing-in-position-against-two-callers/), [K44 defence (chip-EV)](https://blog.gtowizard.com/exploiting-excessive-c-betting-by-ip/)
+- **[V]** [VIP-Grinders check-raising guide](https://www.vip-grinders.com/poker-strategy/check-raising/). It cites no solver settings, so treat it as weak evidence.
+
+
+# Turn and river moves: options, EV and why
+
+NLHE cash, 100bb, 6-max and 8-max. Spots follow `decision-format.md`.
+
+**How to read the numbers**
+- **[S]** = solver output published by GTO Wizard for the exact board named. It is a reference point, not a rule for every board. Setup differences (tournament, 200bb, 8-handed) are noted.
+- **[E]** = our own estimate for one example hand: exact equity against a range we assumed, using the tier A formulas. No later betting and no rake. Use as `ev_source: "heuristic"`.
+- **[H]** = general heuristic, not a measured frequency.
+- [S] frequencies are averages over the whole range, so store them as `range_freq`, not as the `gto_freq` of one hand, and never use them to grade a hand.
+- [E] turn EVs use a one-street formula that ignores later betting, which tends to overrate bets and raises. Use them to explain, not to grade. River EVs are sounder, though bet EVs assume villain never raises.
+- No source gave per-hand solver EVs, so there are no [S] EVs here. Exact ones need a solver import.
+- EV is measured from the decision, so fold = 0.
+
+---
+
+## 1. Maths to compute at every node
+
+Let `P` = all chips in the pot **now, including any bet you face**, and `C` = the amount to call.
+
+| Quantity | Formula |
+|---|---|
+| Pot odds needed | `C / (P + C)` |
+| MDF facing a bet | `(P − C) / P` (`P − C` is the pot before the bet) |
+| Folds a pure bluff needs | `B / (P + B)`, no bet facing |
+| EV call (river, or all-in) | `eq × (P + C) − C` |
+| EV bet `B` | `fe × P + (1 − fe) × [eq_called × (P + 2B) − B]` |
+| EV raise to `R` | `fe × P + (1 − fe) × [eq_called × (P + 2R − C) − R]` |
+| Folds a pure bluff-raise needs | `R / (P + R)` |
+
+**Build warning:** `decision-format.md` uses one `P` for both pot odds and MDF, but they need different pots. If `pot_before_bb` includes villain's bet, use the MDF formula above. Raises also need their own EV formula. (`R` is the total put in on this street, assuming you had nothing in yet.)
+
+| Bet, % pot | 10 | 25 | 33 | 50 | 67 | 75 | 100 | 125 | 150 | 200 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Bluff needs folds % | 9 | 20 | 25 | 33 | 40 | 43 | 50 | 56 | 60 | 67 |
+| MDF % | 91 | 80 | 75 | 67 | 60 | 57 | 50 | 44 | 40 | 33 |
+| Equity to call % (= balanced river bluff share) | 8 | 17 | 20 | 25 | 29 | 30 | 33 | 36 | 37.5 | 40 |
+
+- **Turn is not river.** Turn bluffs usually have outs and can bet again, so turn betting ranges hold more bluffs than this table. Turn calls also have to face a river bet.
+- **MDF is about a whole range**, never one hand, and is a guide only. In solved spots the defender often folds more than MDF.
+- **Even sizing to get all-in by the river** (turn + river): `((1 + 2 × SPR)^0.5 − 1) / 2`. After a 33% c-bet in a BTN vs BB pot, SPR is 10.5, giving 185% pot twice. In a 3-bet pot at SPR 2.1 it is 65%. This is why single-raised pots use overbets and 3-bet pots don't need them.
+
+**Typical pots (BTN 2.5bb open, BB call):** flop 5.5. Turn 9.1 after a 33% c-bet, with 95.7 behind. River 22.7 after a 75% turn bet, or 31.9 after 125%.
+
+---
+
+## 2. Turn spots
+
+### TU-BARREL-IP: second barrel after your flop c-bet is called
+- Street: turn. Hero: BTN, IP. Facing: check
+- Pot / to call / stack: 9.1 / 0 / 95.7. SPR: 10.5
+- Options by turn card [S], BTN vs BB:
+
+| Flop | Turn | Strategy |
+|---|---|---|
+| K♠7♥2♦ | T♣ | overbet 37%, check 52% |
+| K♠7♥2♦ | A♣ | overbet 30%, check 66% |
+| K♠7♥2♦ | 5♣ (brick) | check 65%, 130% pot 15%, 66% pot 13%, 33% pot 7% |
+| J♠8♥5♦ | K♣ | overbet 38% |
+| J♠8♥5♦ | T♣ | medium bet 55% |
+| T♠3♥2♦ | Q♣ | overbet 36% |
+| T♠3♥2♦ | 3♣ (pairs board) | check 71% |
+| T♠3♥2♦ | T♣ (pairs top card) | medium bet 37%, almost no overbets |
+
+- Range split: **value** = strong top pair or better. **Bluff** = straight and flush draws, then gutshots with overcards. **Check** = middling pairs, weak top pair, and air with no outs.
+- EV, K♠7♥2♦T♣ [E]:
+
+| Hand | Check | 33% | 75% | 125% | Best |
+|---|---|---|---|---|---|
+| A♥K♦ (value) | 7.6 | 9.4 | **10.3** | 9.9 | Bet big |
+| Q♠J♠ (open-ender) | 2.3 | 1.5 | 2.0 | **3.7** | Overbet bluff |
+| 9♣9♦ (showdown) | **3.5** | 2.6 | 0.6 | 2.9 | Check |
+
+- Assumed folds: 9% / 33% / 56–58% (99: 9% / 28% / 54%).
+- Rationale: R-NUT-ADV, R-SCARE-CARD, R-SHOWDOWN
+- Common mistakes:
+  - Betting middling pairs "for protection": 99 at 75% pot loses about 2.9bb [E].
+  - Betting small with draws, which gets few folds: about 2.2bb [E].
+  - Barrelling cards that pair the board as often as overcards [S pattern].
+
+### TU-BARREL-OOP: second barrel out of position (3-bet pot, SB vs BTN)
+- Street: turn. Hero: SB, OOP. Facing: nothing
+- Pot / to call / stack: 38.2 / 0 / 81.4 (SB 3-bets to 11, then bets 33% on the flop). SPR: 2.1
+- Options [S]: on a K-9-3 flop, SB checks 47% of turns, with bets split from 20% to 75% pot. Default bet on A-9-2 is 75% at 100bb.
+- Range split: **bet** = overpairs, top pair with a good kicker, strong draws. **Check** = weak top pair, second pair, and some traps so your checks aren't free to attack.
+- Rationale: R-SPR, R-GEOMETRIC, R-POSITION
+- Common mistake: overbetting when 65% twice already gets stacks in [H].
+
+### TU-DELAYED-IP: you checked the flop, villain checks again
+- Street: turn. Hero: LJ or BTN, IP. Facing: check
+- Pot / to call / stack: 5.5 / 0 / 97.5. SPR: 17.7
+- Options [S], LJ vs BB:
+  - A♦K♥8♥ 4♦: bet 33% at 52%, check 45%
+  - 6♥5♦4♦ 9♠: check 60%, bet 33% at 20%, bet 66% at 19%
+  - 6♥5♦4♦ K♠: check 62%, bet 66% at 23%, bet 33% at 12%
+- Range split: **bet** = second pair and better that now gets called by worse, plus draws. **Check** = hands happy with a cheap showdown.
+- Rationale: R-RANGE-ADV, R-MISSED-VALUE, R-CAPPED
+- Common mistake: giving up every time after checking the flop [H].
+
+### TU-PROBE-OOP: raiser checked back the flop, you act first
+- Street: turn. Hero: BB, OOP. Facing: nothing
+- Pot / to call / stack: 5.5 / 0 / 97.5. SPR: 17.7
+- Options [S], BB vs BTN on T♠7♥2♦:
+
+| Turn | Check | 33% | 50% | 75% | 250% |
+|---|---|---|---|---|---|
+| 8 (connects) | 51% | 22.5% | 15% | 8% | under 3% (all overbets) |
+| 4 (brick) | 58% | 12% | 8% | 6% | 6% |
+| A (overcard) | 86.5% | – | – | – | 12% |
+
+- Range split: **big** = two pair, sets, best draws. **Small** = top or second pair wanting value and protection. **Check** = weak pairs, air, some traps.
+- EV, T♠7♥2♦4♣ [E]:
+
+| Hand | Check | 33% | 75% |
+|---|---|---|---|
+| A♣T♠ | 5.0 | 6.3 | **7.1** |
+| 8♣7♣ | 3.8 | **4.3** | 4.2 |
+| J♣8♣ (gutshot) | 1.2 | 1.3 | **2.1** |
+| A♣3♣ (ace-high, gutshot) | **2.4** | 2.0 | 2.0 |
+
+- Assumed folds: 19–22% / 45–49%.
+- Rationale: R-CAPPED, R-EQ-DENIAL, R-MISSED-VALUE
+- Common mistakes:
+  - Never probing: checking AT here costs about 2.1bb [E].
+  - Probing often on an ace, which improves the checker more than you [S].
+
+### TU-VS-BARREL-OOP: facing a second barrel
+- Street: turn. Hero: BB, OOP. Facing: 75% pot
+- Pot / to call / stack: 15.9 (9.1 + 6.8) / 6.8 / 95.7. SPR: 6.0
+- Key metrics: 30% equity needed, MDF 57%
+- Range split: **raise** = see TU-CHECKRAISE. **Call** = top pair, good second pair, pair plus draw, open-enders and flush draws. **Fold** = weak pairs with no redraw, bare gutshots.
+- EV of calling, Q♠7♥2♣J♦, against a barrelling range with many draws [E]:
+
+| Hand | Equity | EV call | Verdict |
+|---|---|---|---|
+| Q♦9♦ | 49% | +4.2 | Call |
+| 8♥7♦ | 41% | +2.6 | Overstated: loses value when a river bet comes |
+| 4♦4♥ | 37% | +1.7 | Overstated most: close to a fold in practice [H] |
+| T♣9♣ (open-ender) | 24% | −1.3 | Understated: a small implied-odds gain on the river makes this a call [H] |
+
+- Which pairs to keep: on connected boards a **redraw matters more than pair rank**. On dry boards, fold the pairs that are easiest to outdraw. Bigger bets mean more folds. (GTO Wizard examples at 10–16bb; the principle carries over, the frequencies don't.)
+- Rationale: R-POT-ODDS, R-MDF, R-OVERFOLD
+- Common mistakes: folding top pair to a second barrel (about 4.2bb [E]); calling a weak pair with no plan for the river [H].
+- **Build note:** multiply turn-call equity by a realisation factor (start at 0.8 OOP, 0.95 IP) or weak pairs will look too good.
+
+### TU-CHECKRAISE-OOP: check-raising the turn
+- Street: turn. Hero: BB, OOP. Facing: a barrel
+- Pot / to call / stack: 15.9 / 6.8 / 95.7. SPR: 6.0
+- Options [S], K♦7♥5♥, BTN vs BB, tournament sim at 100bb:
+  - 2♣ (brick): about 14 combos. Removing the raise entirely costs only 0.2% of the pot.
+  - 8♦ (connects): about 42 combos, led by straights, combo draws and open-enders.
+- Range split: **value** = the top of your range, since it must play for stacks. **Bluff** = high-equity draws and pair-plus-blocker hands. One pair with no draw just calls or folds.
+- Rationale: R-CHECK-RAISE, R-NUT-ADV, R-BLOCKER
+- Common mistake: raising one pair on a brick "to find out where you are" [H].
+
+### TU-VS-RAISE-IP: your barrel gets check-raised
+- Street: turn. Hero: BTN, IP. Facing: raise
+- Example pot / to call / stack: 36.3 (9.1 + 6.8 + 20.4) / 13.6 / 88.9, a raise to 3x. SPR: 2.4
+- Key metrics: 27% equity needed
+- Reference [S], same sim on 8♦: re-shove about 4%. AKo is a pure **fold** (calling loses about 4% of the pot), 99 is about break-even, and AA is the only one-pair hand without a draw that calls.
+- Range split: **call** = two pair+, strong draws. **Fold** = one pair without a redraw when the turn completed draws.
+- Rationale: R-POT-ODDS, R-UNDERBLUFF
+- Common mistake: calling top pair because "it was good on the flop" [S].
+
+### TU-VS-PROBE-IP: villain leads after you checked back
+- Street: turn. Hero: BTN, IP. Facing: 75% pot
+- Pot / to call / stack: 9.6 (5.5 + 4.1) / 4.1 / 97.5. SPR: 10.2
+- Options [S], J♠6♠5♣T♥: raise 7%, call 55%, fold 39%. The cut-off is around second pair.
+- Exploit: that low-stakes study argues players bluff too many probes, so call lighter. Its evidence is micro-stakes (2c/5c) hands plus "mass data" with no sample size, so treat it as a hint.
+- Rationale: R-MDF, R-POT-ODDS
+- Common mistake: folding all ace-high and third pairs because you showed weakness [H].
+
+---
+
+## 3. River spots
+
+On the river equity is final: no draws, no realisation. Every hand is **value, bluff-catcher or bluff**. The [E] numbers are more reliable here, but they still depend on the assumed range.
+
+### RI-TRIPLE-IP: third barrel
+- Street: river. Hero: BTN, IP. Facing: check
+- Pot / to call / stack: 31.9 / 0 / 84.3 (after a 125% turn bet). SPR: 2.6
+- Reference [S], A♥9♠4♦7♣5♥, tournament at 40bb: all-in 44%, check 39%, bet 50% pot 16.5%.
+- Range split: **big or all-in** = two pair+. **Medium** = top pair, good kicker. **Bluff** = missed draws that don't block villain's folding hands. **Check** = anything with showdown value that worse won't call.
+- EV, K♠7♥2♦T♣4♠ [E]:
+
+| Hand | Check | 75% | 150% | Best |
+|---|---|---|---|---|
+| 7♠7♣ (set) | 31.9 | 45.8 | **51.2** | Big |
+| A♥K♦ | 24.4 | **25.7** | 20.0 | Medium |
+| Q♠J♠ (missed) | **2.6** | −5.0 | −3.7 | Give up |
+
+- Assumed folds: 34–47% / 55–62%. **Why Q♠J♠ gives up:** it blocks QJ, JT and QT, hands villain would mostly fold.
+- Rationale: R-GEOMETRIC, R-VALUE-50, R-BLOCKER
+- Common mistakes: overbetting one pair, so only better calls (about 5.7bb); betting a set too small (about 5.4bb); bluffing with the wrong blockers (6.3–7.5bb) [E].
+
+### RI-BET-CHECKED-IP: villain checks, turn went check-check
+- Street: river. Hero: BTN, IP. Facing: check
+- Pot / to call / stack: 9.1 / 0 / 95.7. SPR: 10.5
+- Reference [S], K♠T♥2♦7♥4♦: bet 67% pot 34%, check 66%. Hands with 0–25% equity bluff about 27% and give up 73%.
+- Rule [S]: in position, a value bet must win **more than 50% when called**, and a bit more if you can be raised.
+- EV, K♠7♥2♦T♣4♠ [E]:
+
+| Hand | Check | 50% | 125% | Best |
+|---|---|---|---|---|
+| A♥K♦ | 8.9 | 11.3 | **12.4** | Bet big |
+| A♣T♦ | **5.4** | 4.4 | 0.9 | Check: only 31% when called |
+| 9♣8♣ (air) | 0.0 | **0.8** | **0.8** | Bluff some of the time |
+
+- Assumed folds: 40–45% / 58–66%.
+- Rationale: R-VALUE-50, R-SHOWDOWN, R-MISSED-VALUE
+- Common mistakes: checking back top pair (about 3.5bb); betting second pair that only better calls (1–4.5bb) [E].
+
+### RI-LEAD-OOP: first to act on the river (block, big bet or check)
+- Street: river. Hero: BB or SB, OOP. Facing: nothing
+- Pot / to call / stack: 22.7 / 0 / 88.9. SPR: 3.9
+- Options [S]:
+
+| Spot | Strategy |
+|---|---|
+| BB vs UTG, A♠T♥3♠8♣2♣, after calling a 175% turn bet (200bb) | check 56.5%, 10% block 43.5% |
+| Same board, turn checked through (200bb) | check 46%, 33% at 32%, 150% at 16%, 77% at 7% |
+| BB vs BTN, T♣5♣3♦Q♥7♠, turn checked through | check 68%, 30% at 16%, 125% at 16% |
+| SB vs BTN, 3-bet pot, A-9-2-7-4 brick river | all-in (87%) 57.5%, check 35%, 35% pot 7% |
+| Same, river completes a flush | all-in 38%, 10% block 35%, check 23% |
+
+- Range split: **big** = strong value plus missed draws. **Block (10–33%)** = medium hands that want a cheap showdown and thin calls. **Check** = bluff-catchers, give-ups, some traps.
+- Out of position you can value bet thinner than 50%, because checking doesn't end the hand [S].
+- Rationale: R-BLOCK-BET, R-CAPPED, R-NUT-ADV
+- Common mistakes: only blocking with medium hands, so any raise beats you; checking strong hands to a player who checks back too much [H].
+
+### RI-VS-BET: bluff-catching a river bet
+- Street: river. Hero: BB, OOP. Facing: 75% pot
+- Pot / to call / stack: 39.7 (22.7 + 17) / 17 / 88.9. SPR: 2.2
+- Key metrics: 30% equity needed, MDF 57%
+- Reference [S]: BB vs an 85% third barrel, fold 50%, call 42%, jam 9% (200bb). BB vs a 67% bet in a bet-check-bet line, fold 43%, call 40%, raise 18% (two sizes combined).
+- EV of calling, Q♠7♥2♣J♦3♠, against a near-balanced range of sets, QJ, AQ, KTs and T9s [E]:
+
+| Hand | Equity | EV call | Why |
+|---|---|---|---|
+| Q♦8♦ | 28.6% | −0.8 | Blocks no bluffs, so close to break-even |
+| K♥Q♥ | 26.9% | −1.7 | Blocks K♥T♥ |
+| Q♣T♣ | 24.0% | −3.4 | Blocks two bluffs: worst call |
+| Q♦8♦, villain never bluffs T9s | 16.7% | −7.6 | Clear fold against an under-bluffer |
+
+- Lessons:
+  - Kicker barely matters when no kicker beats their value. **Blockers decide.** A GTO Wizard example agrees: on J♠6♥4♠T♣2♣, 10♠9♠ is a pure fold (blocks missed spades) and 10♦9♦ is a pure call.
+  - Removing just 4 bluff combos moved the EV by about 7bb. **Your read on villain's bluffing outweighs blockers.**
+- Rationale: R-POT-ODDS, R-BLOCKER, R-UNDERBLUFF, R-MDF
+- Common mistakes: calling because "the draw missed" while holding that draw's cards; folding every one-pair hand to big bets [H].
+
+### RI-RAISE: raising a river bet
+- Street: river. Hero: BTN, IP. Facing: 66% pot
+- Reference [S], K♥9♦6♦2♣J♠, 8-handed, BTN vs UTG: jam 5%, call 54%, fold 41%. QT jams for value; QQ and TT jam as **bluffs** because they block UTG's QT.
+- Against small bets you raise far more: vs a 10% block, 22% raise plus 17% jam (200bb). Vs a 25% probe, about 17% (60bb tournament).
+- Range split: **value** = hands that still beat most of what calls a raise. **Bluff** = hands too weak to call that block the nuts. Everything between calls.
+- Rationale: R-BLOCKER, R-FOLD-EQ, R-VALUE-50
+- Common mistake: raising a good bluff-catcher, which folds out worse and gets called by better [H].
+
+### RI-VS-RAISE: your river bet gets raised
+- Street: river. Hero: IP or OOP. Facing: raise
+- Example pot / to call / stack: 99.7 (22.7 + 17 + 60) / 43 / 71.9. SPR: 0.7
+- Key metrics: 30% equity needed
+- EV, A♥Q♥ on Q♠7♥2♣J♦3♠, against sets, QJ and four bluff combos: 25% equity, call = **−7.3bb** [E].
+- Reference [S], J♥5♠2♦9♥3♥, 60bb tournament: facing an all-in raise, UTG calls 45% and folds 55%.
+- Range split: **call** = hands that beat some value, or that block it. **Fold** = one pair with no useful blocker, unless villain is known to bluff-raise.
+- Rationale: R-POT-ODDS, R-UNDERBLUFF, R-BLOCKER
+- Common mistake: paying off with top pair (about 7bb [E]).
+
+---
+
+## 4. Choosing a move: rule order for the tracker
+
+1. **River?** Label the hand value (over 50% when called), bluff-catcher, or bluff.
+2. **Facing a bet:** compare equity with pot odds (turn: apply realisation first). Within 5 points, call it `marginal`, leave it ungraded and let blockers decide.
+3. **No bet facing:** compute check and each size. Villain's continuing range must **narrow as the size grows**, or big bets will look too good. Default folds = `B / (P + B)`, adjusted by reads.
+4. **Size:** strongest hands and bluffs go big, medium value goes small, showdown hands check.
+5. **Then exploit:** apply villain tendencies last, shown as a second line.
+
+**Grading (same rules as `moves-flop.md` section 5)**
+- Only **call vs fold** gets a `mistake` or `blunder` badge from these heuristic EVs, and only when equity is more than 5 points from the pot odds. On the turn, apply realisation first.
+- Check, bet and raise EVs show as "estimate" with no badge until solver data is imported. The "common mistakes" losses above for those moves are illustrations.
+- Leave `gto_freq` null and put [S] frequencies in `range_freq`.
+- Fixed bb thresholds over-flag big river pots, so show `ev_loss_pct_pot` beside the verdict.
+- The raise formula in section 1 is the same as the flop file's, written with `P` including villain's bet.
+
+## 5. Extra fields worth recording
+
+| Field | Why |
+|---|---|
+| `prev_street_line` (e.g. `bet-call`, `check-check`) | Tells you who is capped. The same board plays completely differently after a checked turn. |
+| `card_effect` (`brick`, `overcard`, `pairs_board`, `completes_flush`, `completes_straight`) | Main driver of turn betting frequency. |
+| `range_shape` (`polar`, `merged`, `capped`) for villain | Drives bluff-catching and overbets. |
+| `blockers` (`value`, `bluff`, `none`) | Separates otherwise equal bluff-catchers. |
+| `assumed_range`, `assumed_fold_pct` | Lets you audit and edit any heuristic EV. |
+
+## 6. 6-max and 8-max
+
+Same maths and spots; the ranges change [H]. In 8-max, early-position opens are tighter, so UTG has more overpairs and strong top pairs. Bluff-catch a little less against UTG and UTG+1, and probe less into them. From the cutoff onwards, treat both formats the same. Use the matching preflop chart as the starting range. Multiway, bluff much less and continue tighter: MDF is shared between all defenders (R-MULTIWAY).
+
+## 7. Rationale ids added to the shared list
+
+R-SCARE-CARD, R-SHOWDOWN, R-CAPPED, R-EQ-DENIAL, R-GEOMETRIC, R-VALUE-50, R-BLOCK-BET, R-UNDERBLUFF. The templates are in `decision-format.md`.
+
+## Sources
+
+GTO Wizard blog, read as extracted page text (charts not viewed): [turn cards](https://blog.gtowizard.com/the-worst-turn-card/), [turn probe](https://blog.gtowizard.com/the-turn-probe-bet/), [delayed c-bet](https://blog.gtowizard.com/delayed-c-betting/), [turn check-raise](https://blog.gtowizard.com/turn-check-raise-heuristics/), [river principles](https://blog.gtowizard.com/principles-of-river-play/), [checking the nuts](https://blog.gtowizard.com/when-checking-the-nuts-beats-betting-them/), [3-bet pot rivers](https://blog.gtowizard.com/dominate-the-river-in-3-bet-pots-oop/), [river without check-raises](https://blog.gtowizard.com/river-refinements-when-your-opponent-wont-check-raise/), [river value](https://blog.gtowizard.com/are_you_leaving_value_on_the_river/), [raising](https://blog.gtowizard.com/round_out_your_defense_the_power_of_raising/), [over-bluffed lines](https://blog.gtowizard.com/calling-down-the-over-bluffed-lines-in-lower-limits/). GTO Wizard on PokerNews: [calling turn barrels](https://www.pokernews.com/strategy/four-point-checklist-for-calling-turn-barrels-52280.htm), [blockers](https://www.pokernews.com/strategy/understanding-blockers-in-poker-46531.htm).
+
+</script>
+<dialog id="dlg"><div style="padding:22px" id="dbody"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const F=['sess','pos','stack','hole','ptype','vpos','vtype','b1','b2','b3','res','pot','sd','vcards','rate','tags','notes','rake','aev','raw'];
+const NUM=['stack','res','pot','rake','aev'];
+const POS=['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const SU={s:'♠',h:'♥',d:'♦',c:'♣'};
+const norm=s=>(String(s||'').replace(/10/g,'T').match(/[2-9TJQKA][shdc]/gi)||[]).map(c=>c[0].toUpperCase()+c[1].toLowerCase()).join('');
+const cardsHTML=(s,n)=>{const m=norm(s).match(/../g)||[];const out=m.map(c=>`<span class="c${'hd'.includes(c[1])?' r':''}">${c[0]==='T'?'10':c[0]}${SU[c[1]]}</span>`);while(n&&out.length<n)out.push('<span class="c x">·</span>');return `<span class="cards">${out.join('')}</span>`};
+let hands=[],sessions=[],db=null,editing=null;const LS='poker-hands-v2',LSS='poker-sessions-v1',LSC='poker-cur-session';
+let cur=(()=>{try{return localStorage.getItem(LSC)||''}catch{return''}})();
+const setCur=id=>{cur=id;try{localStorage.setItem(LSC,id)}catch{}};
+const sById=id=>sessions.find(x=>x.id===id);
+const sLabel=x=>x?`${x.date} · ${x.game} ${x.stakes||''} · ${x.table_size}-max`:'No session';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)};
+const sync=t=>$('sync').textContent=t;
+const local=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(hands));localStorage.setItem(LSS,JSON.stringify(sessions))}catch{}}
+async function persistS(x){if(db){await db.doc('sessions/'+x.id).set(x)}else{const i=sessions.findIndex(y=>y.id===x.id);i<0?sessions.push(x):sessions[i]=x;saveLocal();render()}}
+async function removeS(id){if(db){await db.doc('sessions/'+id).delete()}else{sessions=sessions.filter(x=>x.id!==id);saveLocal();render()}}
+async function persist(h){if(db){await db.doc('hands/'+h.id).set(h)}else{const i=hands.findIndex(x=>x.id===h.id);i<0?hands.push(h):hands[i]=h;saveLocal();render()}}
+async function remove(id){if(db){await db.doc('hands/'+id).delete()}else{hands=hands.filter(h=>h.id!==id);saveLocal();render()}}
+
+// Form <-> stored hand (schema from research/hand-metrics.md; amounts in bb)
+function toDoc(){
+  const f={};F.forEach(k=>{const v=$(k).value.trim();f[k]=NUM.includes(k)?(v===''?null:Number(v)):v});
+  const S=sById(f.sess)||{};
+  const board={flop:norm(f.b1)||null,turn:norm(f.b2)||null,river:norm(f.b3)||null};
+  const sm=sim(acts,seatsOf(S.table_size),f.stack||100,f.pos,board);
+  if(!f.vpos&&acts.length){const v=sm.active.filter(p=>p!==f.pos);if(v.length===1)f.vpos=v[0];else if(v.length>1)f.vpos='Multiway'}
+  const players=[{position:f.pos,is_hero:true,stack_bb:f.stack,cards:norm(f.hole)||null}];
+  if(f.vpos||f.vtype||f.vcards)players.push({position:f.vpos||null,is_hero:false,cards:norm(f.vcards)||null,villain_type:f.vtype||null});
+  return{v:3,session_id:f.sess,played_at:S.date,game:S.game,format:S.format,stakes:S.stakes,table_size:S.table_size,
+    hero_position:f.pos,hero_cards:norm(f.hole),effective_stack_bb:f.stack,pot_type:f.ptype,
+    board,pots_bb:{flop:sm.pots.flop??null,turn:sm.pots.turn??null,river:sm.pots.river??null,final:f.pot??(acts.length?sm.pot:null)},
+    lines:Object.fromEntries(STREETS.map(st=>[st,sm.rows.filter(r=>r.street===st).map(actText).join(', ')])),
+    players,actions:sm.rows,
+    result_bb:f.res,rake_bb:f.rake,showdown:f.sd===''?null:f.sd==='Yes',allin_ev_bb:f.aev,
+    review_flag:$('study').checked,self_rating:f.rate||null,
+    tags:f.tags?f.tags.split(',').map(t=>t.trim()).filter(Boolean):[],notes:f.notes,raw_history:f.raw||null};
+}
+const vil=h=>(h.players||[]).find(p=>!p.is_hero)||{};
+function fromDoc(h){
+  const V=vil(h),b=h.board||{},p=h.pots_bb||{},l=h.lines||{};
+  return{sess:h.session_id,pos:h.hero_position,stack:h.effective_stack_bb,hole:h.hero_cards,ptype:h.pot_type,
+    vpos:V.position,vtype:V.villain_type,vcards:V.cards,a0:l.preflop,b1:b.flop,p1:p.flop,a1:l.flop,b2:b.turn,p2:p.turn,a2:l.turn,b3:b.river,p3:p.river,a3:l.river,
+    res:h.result_bb,pot:p.final,sd:h.showdown==null?'':h.showdown?'Yes':'No',rate:h.self_rating,tags:(h.tags||[]).join(', '),notes:h.notes,rake:h.rake_bb,aev:h.allin_ev_bb,raw:h.raw_history};
+}
+function fillForm(h){fillSel();const f=h?fromDoc(h):{sess:$('sess').value||cur,pos:'BTN',ptype:'SRP'};F.forEach(k=>$(k).value=f[k]??'');delete $('pot').dataset.auto;$('study').checked=!!h?.review_flag;acts=h?(h.actions||[]).map(r=>({street:r.street,position:r.position,action:r.action,...(r.to_bb!=null?{to_bb:r.to_bb}:{})})):[];selSeat=null;updPreview();if(typeof drawBuilder==='function')drawBuilder()}
+function updPreview(){$('preview').innerHTML=cardsHTML($('hole').value,2)+' &nbsp; '+cardsHTML($('b1').value+$('b2').value+$('b3').value,0)}
+const resetForm=()=>{editing=null;$('sess').value=cur;$('ftitle').textContent='Log a hand';$('save').textContent='Save hand';fillForm(null)};
+
+$('f').addEventListener('input',updPreview);
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!sById($('sess').value)){toast('Start a session first');location.hash='sessions';return}
+  setCur($('sess').value);
+  const h=toDoc(),now=new Date().toISOString();
+  Object.assign(h,editing?{id:editing.id,created:editing.created,updated:now}:{id:uid('h'),created:now});
+  $('save').disabled=true;
+  try{await persist(h);toast(editing?'Hand updated':'Hand saved');resetForm();scrollTo({top:0})}catch(err){toast('Could not save: '+err.message)}
+  $('save').disabled=false;
+});
+$('clear').addEventListener('click',resetForm);
+const isDark=()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()==='#000';
+const thLabel=()=>$('theme').textContent=isDark()?'Light theme':'Dark theme';
+$('theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.pt=t;try{localStorage.setItem('poker-theme',t)}catch{}thLabel()});
+new MutationObserver(thLabel).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-pt']});thLabel();
+$('sf').addEventListener('submit',async e=>{
+  e.preventDefault();const game=$('s-game').value,format='cash',m=$('s-mental').value;
+  const x={id:uid('s'),v:1,date:$('s-date').value,start:new Date().toISOString(),game,format,stakes:$('s-stakes').value.trim(),table_size:Number($('s-seats').value),site:$('s-site').value.trim()||null,mental_state:m?Number(m):null,notes:$('s-notes').value.trim()};
+  try{await persistS(x);setCur(x.id);$('s-stakes').value=$('s-site').value=$('s-notes').value=$('s-mental').value='';fillSel();$('sess').value=x.id;toast('Session started');location.hash='log'}catch(err){toast('Could not save: '+err.message)}
+});
+const sorted=()=>[...sessions].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.start||'').localeCompare(a.start||''));
+function fillSel(){
+  const o=sorted().map(x=>`<option value="${esc(x.id)}">${esc(sLabel(x))}</option>`).join('');
+  [['sess',sessions.length?'':'<option value="">Start a session first</option>'],['fsess','<option value="">All sessions</option>'],['ssess','<option value="">All sessions combined</option>']].forEach(([i,first])=>{const e=$(i),v=e.value;e.innerHTML=first+o;if([...e.options].some(x=>x.value===v))e.value=v;else if(i==='sess'&&sById(cur))e.value=cur});
+}
+const sum=a=>a.reduce((s,h)=>s+(h.result_bb||0),0);
+const agg=H=>{const R=H.filter(h=>h.result_bb!=null),net=sum(R);return{n:H.length,net,bb100:R.length?net/R.length*100:null}};
+function renderSessions(){
+  $('slist').innerHTML=sessions.length?sorted().map(x=>{const a=agg(hands.filter(h=>h.session_id===x.id));return `<div class="hand" style="cursor:default"><div>
+    <div class="row" style="gap:10px"><strong style="font:700 20px 'Barlow Condensed'">${esc(x.date)}</strong> ${esc(x.game)} ${esc(x.stakes)} · ${esc(x.table_size)}-max${x.site?' · '+esc(x.site):''}${x.id===cur?' <span class="tag study">Current</span>':''}</div>
+    <div class="meta">${a.n} hands · ${a.bb100==null?'no results yet':esc(+a.bb100.toFixed(1))+' bb/100'}${x.notes?' · '+esc(x.notes):''}</div>
+    <div class="row" style="margin-top:8px"><button data-a="log" data-id="${esc(x.id)}">Log hands</button><button data-a="stats" data-id="${esc(x.id)}">Stats</button><button data-a="hands" data-id="${esc(x.id)}">Hands</button>${a.n?'':`<button data-a="del" data-id="${esc(x.id)}">Delete</button>`}</div>
+  </div><div class="res ${rcls(a.net)}">${esc(fmt(a.net))}</div></div>`}).join(''):'<div class="empty">No sessions yet. Start one above, then log its hands.</div>';
+}
+$('slist').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a;
+  if(a==='log'){setCur(id);$('sess').value=id;location.hash='log'}
+  if(a==='stats'){$('ssess').value=id;location.hash='stats';stats()}
+  if(a==='hands'){$('fsess').value=id;location.hash='hands';render()}
+  if(a==='del'){if(b.dataset.sure){await removeS(id)}else{b.dataset.sure=1;b.textContent='Tap again to delete';b.style.color='var(--red)'}}
+});
+
+const rcls=r=>r>0?'pos':r<0?'neg':'';
+const fmt=r=>r==null||isNaN(r)?'—':(r>0?'+':'')+(+r.toFixed(2))+' bb';
+const boardStr=h=>{const b=h.board||{};return (b.flop||'')+(b.turn||'')+(b.river||'')};
+function filtered(){
+  const q=$('q').value.toLowerCase(),p=$('fpos').value,v=$('fview').value,ss=$('fsess').value;
+  return hands.filter(h=>(!ss||h.session_id===ss)&&(!p||h.hero_position===p)&&(!q||JSON.stringify(h).toLowerCase().includes(q))&&
+    (!v||(v==='study'&&h.review_flag)||(v==='mistake'&&/mistake/i.test(h.self_rating))||(v==='win'&&h.result_bb>0)||(v==='loss'&&h.result_bb<0)))
+   .sort((a,b)=>(b.played_at||'').localeCompare(a.played_at||'')||(b.created||'').localeCompare(a.created||''));
+}
+function render(){
+  fillSel();renderSessions();
+  const L=filtered();
+  $('list').innerHTML=L.length?L.map(h=>{const V=vil(h);return `<button class="hand" data-id="${esc(h.id)}"><div>
+    <div class="row" style="gap:12px">${cardsHTML(h.hero_cards,2)} <strong>${esc(h.hero_position)}</strong>${V.position?` vs ${esc(V.position)}`:''} <span class="tag">${esc(h.pot_type)}</span> ${cardsHTML(boardStr(h),0)}</div>
+    <div class="meta">${esc(h.played_at)} · ${esc(h.game)} ${esc(h.stakes)} · ${esc(h.lines?.preflop||'')}</div>
+    <div>${h.review_flag?'<span class="tag study">Review</span>':''}${h.self_rating?`<span class="tag">${esc(h.self_rating)}</span>`:''}${(h.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  </div><div class="res ${rcls(h.result_bb)}">${esc(fmt(h.result_bb))}</div></button>`}).join(''):
+  `<div class="empty">${hands.length?'No hands match these filters.':'No hands yet. <a href="#log">Log your first hand</a>.'}</div>`;
+  stats();
+}
+function stats(){
+  const sid=$('ssess').value,HS=sid?hands.filter(h=>h.session_id===sid):hands;
+  const n=HS.length,R=HS.filter(h=>h.result_bb!=null),net=sum(R);
+  const SD=R.filter(h=>h.showdown===true),NSD=R.filter(h=>h.showdown===false);
+  const rev=HS.filter(h=>h.review_flag).length;
+  const K=[[n,'hands logged'],[R.length?fmt(net/R.length*100).replace(' bb',''):'—','bb/100',rcls(net)],[fmt(net),'net result',rcls(net)],
+    [fmt(sum(SD)),'showdown winnings',rcls(sum(SD))],[fmt(sum(NSD)),'non-showdown winnings',rcls(sum(NSD))],[n?Math.round(HS.filter(h=>h.showdown).length/n*100)+'%':'—','went to showdown'],[rev,'flagged for review'],sid?[esc(sById(sid)?.mental_state??'—'),'mental state at start']:[sessions.length,'sessions']];
+  $('kpis').innerHTML=K.map(([b,s,c])=>`<div class="panel kpi"><b class="${c||''}">${esc(b)}</b><span>${s}</span></div>`).join('');
+  const by=POS.map(p=>{const H=R.filter(h=>h.hero_position===p);return{p,n:H.length,avg:H.length?sum(H)/H.length*100:0}});
+  const mx=Math.max(1,...by.map(b=>Math.abs(b.avg)));
+  const L={};let evl=0,nrev=0;HS.forEach(h=>{if(h.ai_review)nrev++;(h.actions||[]).forEach(r=>{if(r.actor==='hero'&&r.ev_loss_bb>0){evl+=r.ev_loss_bb;const k=`${r.street} · ${r.position} · ${r.facing==='none'?'first in / checked to':'facing '+r.facing} · ${r.action}`;L[k]=(L[k]||{n:0,ev:0});L[k].n++;L[k].ev+=r.ev_loss_bb}})});
+  const LK=Object.entries(L).sort((a,b)=>b[1].ev-a[1].ev).slice(0,10),lm=Math.max(.01,...LK.map(x=>x[1].ev));
+  $('leaks').innerHTML=LK.length?`<p style="margin:0 0 8px"><strong>${r2(evl)}bb</strong> lost over ${nrev} reviewed hands</p>`+LK.map(([k,v])=>`<div class="bar" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 70px"><span>${esc(k)} <span class="note">(${v.n})</span></span><div class="t"><i style="width:${v.ev/lm*100}%;left:0;background:var(--red)"></i></div><span class="neg">−${r2(v.ev)}</span></div>`).join(''):`<p class="note">${nrev?'No graded EV losses in '+nrev+' reviewed hands.':'No reviewed hands yet. Open a hand and tap "Get feedback on each decision".'}</p>`;
+  $('bysess').hidden=!!sid||!sessions.length;
+  $('stable').innerHTML=`<table><thead><tr><th>Session</th><th class="n">Hands</th><th class="n">Net bb</th><th class="n">bb/100</th></tr></thead><tbody>${sorted().map(x=>{const a=agg(hands.filter(h=>h.session_id===x.id));return `<tr><td>${esc(sLabel(x))}</td><td class="n">${a.n}</td><td class="n ${rcls(a.net)}">${esc(+a.net.toFixed(2))}</td><td class="n">${a.bb100==null?'—':esc(+a.bb100.toFixed(1))}</td></tr>`}).join('')}</tbody></table>`;
+  $('bars').innerHTML=R.length?by.map(b=>{const w=Math.abs(b.avg)/mx*50;return `<div class="bar"><strong>${b.p}</strong><div class="t"><span class="mid"></span><i style="width:${w}%;left:${b.avg<0?50-w:50}%;background:${b.avg<0?'var(--red)':'#2a9d5c'}"></i></div><span class="${rcls(b.avg)}">${b.n?(+b.avg.toFixed(1))+' ('+b.n+')':'no hands'}</span></div>`}).join(''):'<p class="empty">Stats appear once you log hands with a result.</p>';
+}
+['q','fpos','fview','fsess'].forEach(i=>$(i).addEventListener('input',render));
+$('ssess').addEventListener('input',stats);
+
+$('list').addEventListener('click',e=>{const b=e.target.closest('.hand');if(!b)return;const h=hands.find(x=>x.id===b.dataset.id);if(h)openHand(h)});
+function openHand(h){
+  const b=h.board||{},p=h.pots_bb||{},l=h.lines||{},V=vil(h);
+  const st=[['Preflop','',null,l.preflop],['Flop',b.flop,p.flop,l.flop],['Turn',b.turn,p.turn,l.turn],['River',b.river,p.river,l.river]].filter(s=>s[1]||s[3]);
+  $('dbody').innerHTML=`<div class="row" style="justify-content:space-between"><div class="big">${cardsHTML(h.hero_cards,2)}</div><div class="res ${rcls(h.result_bb)}" style="font-size:32px">${esc(fmt(h.result_bb))}</div></div>
+  <dl class="dl"><dt>Spot</dt><dd>${esc(h.hero_position)}${V.position?' vs '+esc(V.position):''} · ${esc(h.pot_type)} · ${esc(h.table_size)}-max · ${h.effective_stack_bb!=null?esc(h.effective_stack_bb)+' bb deep':'stack not set'}</dd>
+  <dt>Session</dt><dd>${esc(sLabel(sById(h.session_id)))}</dd>
+  ${(h.actions||[]).length?'':st.map(s=>`<dt>${s[0]}</dt><dd>${s[1]?cardsHTML(s[1],0)+' ':''}${s[2]!=null?'<span class="note">pot '+esc(s[2])+' bb</span> ':''}${esc(s[3])}</dd>`).join('')}
+  ${(h.actions||[]).length?'':(()=>{const r=window.pokerOpenCheck?.(h.hero_cards,h.hero_position,h.table_size);return r?`<dt>Preflop chart</dt><dd>${esc(r.h)} from ${esc(r.pos)} is ${esc(r.txt)} (${r.fmt}-max). Compare with your preflop line if you opened.</dd>`:''})()}
+  <dt>Showdown</dt><dd>${h.showdown==null?'—':h.showdown?'Yes':'No'} ${V.cards?cardsHTML(V.cards,0):''}</dd>
+  <dt>Villain</dt><dd>${esc(V.villain_type||'—')}</dd><dt>Final pot</dt><dd>${p.final!=null?esc(p.final)+' bb':'—'}${h.rake_bb!=null?' · rake '+esc(h.rake_bb)+' bb':''}${h.allin_ev_bb!=null?' · all-in EV '+esc(fmt(h.allin_ev_bb)):''}</dd>
+  <dt>Review</dt><dd>${esc(h.self_rating||'—')}${h.review_flag?' · flagged for solver review':''}</dd>
+  <dt>Notes</dt><dd style="white-space:pre-wrap">${esc(h.notes||'—')}</dd></dl>
+  ${reviewHTML(h)}
+  <div class="row"><button class="go" id="d-edit">Edit</button><button id="d-study">${h.review_flag?'Unflag review':'Flag for review'}</button><button id="d-del">Delete</button><button id="d-close" style="margin-left:auto">Close</button></div>`;
+  $('d-close').onclick=()=>$('dlg').close();
+  if($('d-ai'))$('d-ai').onclick=()=>aiReview(h);
+  $('d-edit').onclick=()=>{editing=h;fillForm(h);$('ftitle').textContent='Edit hand';$('save').textContent='Save changes';$('dlg').close();location.hash='log'};
+  $('d-study').onclick=async()=>{await persist({...h,review_flag:!h.review_flag});$('dlg').close()};
+  $('d-del').onclick=async()=>{const x=$('d-del');if(x.dataset.sure){await remove(h.id);$('dlg').close();toast('Hand deleted')}else{x.dataset.sure=1;x.textContent='Tap again to delete';x.style.color='var(--red)'}};
+  $('dlg').showModal();
+}
+
+// ===== Step-by-step actions =====
+const SEATS={2:['SB','BB'],3:['BTN','SB','BB'],4:['CO','BTN','SB','BB'],5:['HJ','CO','BTN','SB','BB'],6:['UTG','HJ','CO','BTN','SB','BB'],7:['UTG','LJ','HJ','CO','BTN','SB','BB'],8:['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],9:['UTG','UTG+1','UTG+2','LJ','HJ','CO','BTN','SB','BB']};
+const STREETS=['preflop','flop','turn','river'],AGG=['bet','raise','allin'];
+const r2=x=>Math.round(x*100)/100;
+let acts=[];
+const seatsOf=n=>SEATS[n]||SEATS[6];
+const curSeats=()=>seatsOf(sById($('sess').value)?.table_size);
+function orderOf(seats,street){if(street==='preflop')return seats;if(seats.length===2)return['BB','SB'];return[...seats.filter(x=>x==='SB'||x==='BB'),...seats.filter(x=>x!=='SB'&&x!=='BB')]}
+// Replay actions into nodes with pot, to-call, stacks
+function sim(list,seats,stack,hero,board){
+  stack=stack||100;board=board||{};
+  const s={street:'preflop',pot:1.5,bet:1,contrib:{SB:.5,BB:1},total:{SB:.5,BB:1},folded:new Set(),allin:new Set(),pots:{preflop:1.5},rows:[],raises:0};
+  if(seats.length===2){}
+  s.needs=new Set(seats);
+  const start=st=>{s.street=st;s.contrib={};s.bet=0;s.pots[st]=r2(s.pot);s.needs=new Set(orderOf(seats,st).filter(p=>!s.folded.has(p)&&!s.allin.has(p)))};
+  list.forEach((a,i)=>{
+    if(a.street!==s.street)start(a.street);
+    const c=s.contrib[a.position]||0,toCall=Math.max(0,s.bet-c),behind=stack-(s.total[a.position]||0);
+    const live=orderOf(seats,'flop').filter(p=>!s.folded.has(p));
+    const bd=s.street==='preflop'?'':s.street==='flop'?board.flop:s.street==='turn'?(board.flop||'')+(board.turn||''):(board.flop||'')+(board.turn||'')+(board.river||'');
+    const row={street:a.street,order:i+1,position:a.position,actor:a.position===hero?'hero':'villain',in_position:live[live.length-1]===a.position,
+      pot_before_bb:r2(s.pot),to_call_bb:r2(Math.min(toCall,behind)),stack_behind_bb:r2(behind),board_at_node:bd||null,action:a.action,to_bb:a.to_bb??null};
+    let put=0;
+    if(a.action==='call')put=Math.min(toCall,behind);
+    else if(AGG.includes(a.action))put=a.action==='allin'?behind:Math.max(0,Math.min(a.to_bb-c,behind));
+    row.amount_bb=r2(put);row.size_pct_pot=AGG.includes(a.action)&&s.pot>0?Math.round((put-toCall)/(s.pot+toCall)*100):null;
+    row.facing=s.street==='preflop'?['none','open','3-bet','4-bet','5-bet'][Math.min(s.raises,4)]:toCall>0?'bet':'none';
+    row.raises_before=s.raises;
+    s.contrib[a.position]=c+put;s.total[a.position]=(s.total[a.position]||0)+put;s.pot+=put;
+    if(a.action==='fold')s.folded.add(a.position);
+    if(a.action==='allin'||(put>0&&put>=behind))s.allin.add(a.position);
+    s.needs.delete(a.position);
+    if(AGG.includes(a.action)&&s.contrib[a.position]>s.bet){s.bet=s.contrib[a.position];if(s.street==='preflop')s.raises++;else s.raises=s.raises;s.needs=new Set(orderOf(seats,s.street).filter(p=>p!==a.position&&!s.folded.has(p)&&!s.allin.has(p)))}
+    s.rows.push(row);
+  });
+  s.pot=r2(s.pot);s.active=seats.filter(p=>!s.folded.has(p));
+  // where the builder goes next
+  const live=s.active.filter(p=>!s.allin.has(p));
+  s.over=s.active.length<=1;
+  s.nextStreet=s.street;
+  if(!s.over&&s.needs.size===0){const i=STREETS.indexOf(s.street);s.nextStreet=i<3&&live.length>1?STREETS[i+1]:null;if(!s.nextStreet)s.over=true}
+  return s;
+}
+function nextActor(s,seats){
+  if(s.over)return null;
+  const st=s.nextStreet;if(st!==s.street){return orderOf(seats,st).find(p=>!s.folded.has(p)&&!s.allin.has(p))}
+  const o=orderOf(seats,st),last=[...s.rows].reverse().find(r=>r.street===st);
+  const from=last?o.indexOf(last.position)+1:0;
+  for(let k=0;k<o.length;k++){const p=o[(from+k)%o.length];if(s.needs.has(p))return p}
+  return null;
+}
+let selSeat=null;
+const builderState=()=>{const seats=curSeats();return{seats,s:sim(acts,seats,Number($('stack').value)||100,$('pos').value,{flop:norm($('b1').value),turn:norm($('b2').value),river:norm($('b3').value)})}};
+const verb={fold:'folds',check:'checks',call:'calls',bet:'bets',raise:'raises to',allin:'all-in'};
+function actText(r){return `${r.position}${r.actor==='hero'?' (you)':''} ${verb[r.action]}${r.action==='call'?' '+r.amount_bb:r.action==='bet'?' '+r.amount_bb:r.action==='raise'?' '+r.to_bb:r.action==='allin'?' '+r.amount_bb:''}`}
+function drawBuilder(){
+  if(!editing)try{localStorage.setItem('poker-draft-acts',JSON.stringify(acts))}catch{}
+  const {seats,s}=builderState();
+  const groups=STREETS.map(st=>[st,s.rows.filter(r=>r.street===st)]).filter(g=>g[1].length);
+  $('alog').innerHTML=groups.map(([st,R])=>`<div class="sl"><b>${st[0].toUpperCase()+st.slice(1)}</b> <span class="note">pot ${s.pots[st]}bb</span><div>${R.map(r=>`<span class="ac${r.actor==='hero'?' me':''}${r.action==='fold'?' fd':''}">${esc(actText(r))}</span>`).join('')}</div></div>`).join('');
+  const nx=nextActor(s,seats);
+  if(!selSeat||!s.active.includes(selSeat)||s.allin.has(selSeat))selSeat=nx;
+  if(s.over){$('anext').textContent=s.active.length<=1?`Hand over: ${s.active[0]||''} wins the pot (${s.pot}bb).`:`Action complete. Final pot ${s.pot}bb. Fill in the result below.`;['aseat','abtn','aquick'].forEach(i=>$(i).innerHTML='');$('asize').hidden=true;return}
+  $('asize').hidden=false;
+  const st=s.nextStreet,cur=st===s.street;
+  const c=cur?(s.contrib[selSeat]||0):0,bet=cur?s.bet:0,toCall=Math.max(0,bet-c),pot=s.pot;
+  $('anext').textContent=`${st[0].toUpperCase()+st.slice(1)} · pot ${pot}bb · ${nx||''} to act${toCall?` · ${selSeat} faces ${r2(toCall)}bb`:''}`;
+  $('aseat').innerHTML=seats.filter(p=>!s.folded.has(p)&&!s.allin.has(p)).map(p=>`<button type="button" data-p="${p}" class="${p===selSeat?'go':''}">${p}${p===$('pos').value?' · you':''}</button>`).join('');
+  const B=toCall>0?[['fold','Fold'],['call','Call '+r2(toCall)],['raise','Raise'],['allin','All-in']]:[['check','Check'],[st==='preflop'&&bet>0?'raise':'bet',st==='preflop'&&bet>0?'Raise':'Bet'],['allin','All-in']];
+  $('abtn').innerHTML=B.map(([a,l])=>`<button type="button" data-a="${a}"${a==='fold'?'':' class="'+(a==='raise'||a==='bet'?'':'')+'"'}>${l}</button>`).join('');
+  let Q=[];
+  if(st==='preflop'){Q=bet<=1?[[2.5,'2.5bb'],[3,'3bb']]:[[r2(bet*3),'3x · '+r2(bet*3)],[r2(bet*4),'4x · '+r2(bet*4)]]}
+  else if(toCall===0){Q=[[.33,'33%'],[.5,'50%'],[.75,'75%'],[1,'Pot']].map(([f,l])=>[r2(pot*f),l])}
+  else{Q=[[r2(bet*3),'3x · '+r2(bet*3)],[r2(bet+ (pot+toCall)),'Pot · '+r2(bet+pot+toCall)]]}
+  $('aquick').innerHTML=Q.map(([v,l])=>`<button type="button" data-q="${v}">${l}</button>`).join('');
+}
+function commit(a){
+  const {seats,s}=builderState(),st=s.nextStreet,actor=selSeat;if(!actor||s.over)return;
+  // skipped players before the chosen one fold (or check when nothing is bet)
+  let guard=0,sim2=s;
+  while(guard++<12){const nx=nextActor(sim2,seats);if(!nx||nx===actor)break;const c=sim2.nextStreet===sim2.street?(sim2.contrib[nx]||0):0,bet=sim2.nextStreet===sim2.street?sim2.bet:0;acts.push({street:sim2.nextStreet,position:nx,action:bet-c>0?'fold':'check'});sim2=sim(acts,seats,Number($('stack').value)||100,$('pos').value,{})}
+  acts.push({street:sim2.nextStreet,position:actor,action:a.action,...(a.to_bb!=null?{to_bb:r2(a.to_bb)}:{})});
+  selSeat=null;$('aamt').value='';autoFields();drawBuilder();updPreview();
+}
+function autoFields(){const {s}=builderState();const n=acts.filter(a=>a.street==='preflop'&&AGG.includes(a.action)).length;$('ptype').value=n===0?'limped':['SRP','3BP','4BP','5BP'][Math.min(n,4)-1];if(acts.length&&$('pot').value===''||$('pot').dataset.auto){$('pot').value=s.pot;$('pot').dataset.auto=1}}
+$('aseat').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){selSeat=b.dataset.p;drawBuilder()}});
+$('abtn').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='bet'||a==='raise'){const v=Number($('aamt').value);if(!v){toast('Enter a size or tap a quick size');$('aamt').focus();return}commit({action:a,to_bb:v})}else commit({action:a})});
+$('aquick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const {s}=builderState(),st=s.nextStreet,bet=st===s.street?s.bet:0;commit({action:(st!=='preflop'&&bet===0)?'bet':(st==='preflop'&&bet===0?'bet':'raise'),to_bb:Number(b.dataset.q)})});
+$('aundo').addEventListener('click',()=>{acts.pop();selSeat=null;autoFields();drawBuilder()});
+$('aclr').addEventListener('click',()=>{acts=[];selSeat=null;drawBuilder()});
+['pos','sess','stack','b1','b2','b3'].forEach(i=>$(i).addEventListener('input',drawBuilder));
+$('pot').addEventListener('input',()=>delete $('pot').dataset.auto);
+// ===== Review =====
+const RANKS='AKQJT98765432';
+function handCode(c){const m=norm(c).match(/../g);if(!m||m.length<2)return null;let[a,b]=m;if(RANKS.indexOf(a[0])>RANKS.indexOf(b[0]))[a,b]=[b,a];return a[0]===b[0]?a[0]+b[0]:a[0]+b[0]+(a[1]===b[1]?'s':'o')}
+function nodeMath(r){
+  const P=r.pot_before_bb,C=r.to_call_bb,out=[];
+  if(C>0){out.push(['Pot odds needed',Math.round(C/(P+C)*100)+'%']);const B=C,Pb=P-B;if(Pb>0)out.push(['MDF',Math.round(Pb/(Pb+B)*100)+'%'])}
+  if(AGG.includes(r.action)&&r.amount_bb>0){const B=r.amount_bb-C;if(B>0)out.push(['Folds needed for a pure bluff',Math.round(B/(P+C+B)*100)+'%'])}
+  if(r.street!=='preflop')out.push(['SPR',P>0?r2(r.stack_behind_bb/P):'—']);
+  if(r.size_pct_pot!=null&&r.street!=='preflop')out.push(['Size',r.size_pct_pot+'% pot']);
+  out.push(['Position',r.in_position?'In position':'Out of position']);
+  return out;
+}
+function chartNote(h,r){
+  if(r.street!=='preflop'||!window.pokerCat)return null;const hc=handCode(h.hero_cards);if(!hc)return null;
+  const fmt=Number(h.table_size)>6?'8':'6',seat=h.hero_position;
+  const first=(h.actions||[]).filter(x=>x.actor==='hero'&&x.street==='preflop')[0];if(first!==r)return null;
+  let act=r.raises_before===0?'open':r.raises_before===1?'tb':r.raises_before===2?'f3':null;if(!act)return null;
+  const cat=window.pokerCat(fmt,act,seat,hc),lab={open:'open',tb:'3-bet',f3:'facing a 3-bet'}[act];
+  if(act==='open'){if(r.action==='fold')return cat?`${hc} is in the ${seat} open range (${cat}), so folding gives up a profitable open.`:`${hc} is outside the ${seat} open range, so folding is right.`;
+    return cat?`${hc} is in the ${seat} open range${cat==='mix'?' as a mixed hand':''}.`:`${hc} isn't in the ${seat} open range; the chart folds it.`}
+  if(act==='tb'){if(AGG.includes(r.action))return cat?`${hc} is in the ${seat} 3-bet chart (${cat}).`:`${hc} isn't in the ${seat} 3-bet chart: call or fold instead.`;return cat?`The chart 3-bets ${hc} here (${cat}).`:null}
+  if(act==='f3')return cat?`Facing a 3-bet, the ${seat} chart plays ${hc} as: ${cat}.`:`Facing a 3-bet, the ${seat} chart folds ${hc}.`;
+}
+const VCLS={best:'pos',acceptable:'pos',mistake:'neg',blunder:'neg'};
+function reviewHTML(h){
+  if(!(h.actions||[]).length)return '';
+  const R=h.ai_review||{},D=R.decisions||[],b=h.board||{};
+  let html='',lastSt=null;
+  const heroRows=h.actions.filter(x=>x.actor==='hero');
+  for(const r of h.actions){
+    if(r.street!==lastSt){lastSt=r.street;const bc=r.street==='flop'?b.flop:r.street==='turn'?b.turn:r.street==='river'?b.river:'';html+=`<div class="sl" style="margin-top:14px"><b>${r.street[0].toUpperCase()+r.street.slice(1)}</b> ${bc?cardsHTML(bc,0):''} <span class="note">pot ${esc(r.pot_before_bb)}bb</span></div>`}
+    if(r.actor!=='hero'){html+=`<div class="ac vil">${esc(actText(r))}${r.size_pct_pot!=null&&r.street!=='preflop'?` <span class="note">(${esc(r.size_pct_pot)}% pot)</span>`:''}</div>`;continue}
+    const n=heroRows.indexOf(r)+1,d=D.find(x=>x.n===n),cn=chartNote(h,r);
+    html+=`<div class="dec"><div class="row" style="justify-content:space-between"><strong>Decision ${n}: ${esc(actText(r))}</strong>${d?`<span class="tag ${VCLS[d.verdict]||''}" style="font-weight:700">${esc(d.verdict)}${d.ev_loss_bb>0&&VCLS[d.verdict]?' · −'+esc(r2(d.ev_loss_bb))+'bb ('+Math.round(d.ev_loss_bb/Math.max(r.pot_before_bb,.01)*100)+'% pot)':''}</span>`:''}</div>
+      <div class="mx">${nodeMath(r).map(([k,v])=>`<span><i>${esc(k)}</i>${esc(v)}</span>`).join('')}</div>
+      ${cn?`<p class="note" style="margin:6px 0 0">Chart: ${esc(cn)}</p>`:''}
+      ${d?`<table style="margin-top:8px"><thead><tr><th>Option</th><th class="n">EV (bb)</th><th class="n">How often</th></tr></thead><tbody>${(d.options||[]).map((o,i)=>`<tr${i===d.chosen_index?' class="ch"':''}><td>${esc(o.action)}${i===d.chosen_index?' · you':''}</td><td class="n">${esc(o.ev_bb)}</td><td class="n">${o.gto_freq!=null?Math.round(o.gto_freq*100)+'%':o.range_freq!=null?Math.round(o.range_freq*100)+'% of range':'—'}</td></tr>`).join('')}</tbody></table>
+      <p style="margin:8px 0 0">${esc(d.rationale)}</p>${d.exploit_note?`<p class="note" style="margin:4px 0 0">Exploit: ${esc(d.exploit_note)}</p>`:''}${d.hand_equity!=null?`<p class="note" style="margin:4px 0 0">Your equity vs their range: about ${Math.round(d.hand_equity*100)}% · ${esc(d.hand_class||'')}${d.card_effect?' · card: '+esc(d.card_effect):''}${d.range_shape?' · their range: '+esc(d.range_shape):''}${d.blockers&&d.blockers!=='none'?' · you block '+esc(d.blockers):''}</p>`:''}`:''}
+    </div>`;
+  }
+  const tot=D.reduce((s,d)=>s+(VCLS[d.verdict]?Number(d.ev_loss_bb)||0:0),0);
+  return `<h3 style="font-size:24px;margin-top:18px">Step-by-step review</h3>
+  ${R.summary?`<div class="panel" style="margin-top:10px;background:var(--soft)"><strong>EV lost this hand: ${esc(r2(tot))}bb</strong><p style="margin:6px 0 0">${esc(R.summary)}</p>${R.villain_read?`<p class="note" style="margin:6px 0 0">Opponent: ${esc(R.villain_read)}</p>`:''}<p class="note" style="margin:6px 0 0">EVs are Claude's estimates (no solver run), ${esc((R.at||'').slice(0,10))}. Postflop bets, checks and raises are shown as estimates without a mistake badge until solver data is added; call-or-fold decisions are graded.</p></div>`:''}
+  <div class="row" style="margin-top:10px"><button class="go" id="d-ai" type="button">${R.summary?'Redo feedback':'Get feedback on each decision'}</button><span class="note" id="d-ai-st"></span></div>
+  <div id="d-man" hidden class="panel" style="margin-top:10px;background:var(--soft)"><p style="margin:0 0 8px">1. Copy the review request. 2. Paste it into a chat with Claude. 3. Paste its answer below.</p>
+  <div class="row"><button type="button" id="d-copy">Copy review request</button></div>
+  <textarea id="d-ans" placeholder="Paste the answer here" style="margin-top:8px"></textarea>
+  <div class="row" style="margin-top:8px"><button type="button" class="go" id="d-apply">Use this answer</button></div></div>
+  ${html}`;
+}
+function handText(h){
+  const b=h.board||{};
+  let t=`No-Limit Hold'em cash, ${h.table_size}-handed, stakes ${h.stakes||'?'}, effective stack ${h.effective_stack_bb||100}bb. Hero is ${h.hero_position} with ${h.hero_cards||'unknown cards'}. Opponent type: ${vil(h).villain_type||'unknown'}.\nBoard: flop ${b.flop||'-'}, turn ${b.turn||'-'}, river ${b.river||'-'}.\n`;
+  const heroRows=h.actions.filter(x=>x.actor==='hero');let st=null;
+  for(const r of h.actions){if(r.street!==st){st=r.street;t+=`\n${st.toUpperCase()} (pot ${r.pot_before_bb}bb${r.board_at_node?', board '+r.board_at_node:''}):\n`}
+    t+=`${r.actor==='hero'?`[Hero decision ${heroRows.indexOf(r)+1}] `:''}${actText(r)} (pot before ${r.pot_before_bb}, to call ${r.to_call_bb}, stack behind ${r.stack_behind_bb}${r.size_pct_pot!=null?', '+r.size_pct_pot+'% pot':''})\n`}
+  t+=`\nResult for hero: ${h.result_bb??'?'}bb. Showdown: ${h.showdown==null?'?':h.showdown?'yes':'no'}${vil(h).cards?', villain showed '+vil(h).cards:''}. Hero notes: ${h.notes||'none'}.`;
+  return t;
+}
+const COACH=`You are a GTO poker coach reviewing one No-Limit Hold'em cash hand, decision by decision. Amounts are in big blinds. For EVERY hero decision listed, give the legal options at that node (keep to the realistic menu: fold/check/call, up to 3 bet sizes such as 33%/75%/125% pot, up to 2 raise sizes or all-in; preflop use standard 100bb solver sizings), your best estimate of each option's EV in bb measured from that node (fold = 0), gto_freq (0-1) only when you know this exact hand's solver frequency, otherwise null, and range_freq (0-1) = how often the whole range takes the option. For raises use EV = fe*(P0+B) + (1-fe)*[eq_called*(P0+2R) - R], where P0 is the pot before villain's bet B and R is the raise-to size. Pot odds use the pot including villain's bet; MDF uses the pot before it. Don't cite R-MDF for the BB on the flop. On the turn, apply equity realisation before comparing equity with pot odds. On the river, classify hero's hand as value (wins over 50% when called), bluff-catcher or bluff. For turn and river decisions also give card_effect (brick, overcard, pairs_board, completes_flush, completes_straight), range_shape of the villain (polar, merged, capped) and blockers (value, bluff, none). Mark which option hero chose (chosen_index; add hero's exact action as an option if needed). ev_loss_bb = best EV minus chosen EV. verdict: "best" (highest EV or GTO frequency 30%+), "acceptable" (loss under 0.1bb or GTO frequency 5-30%), "mistake" (0.1-1bb) or "blunder" (over 1bb). Give spot_id and rationale_ids from the reference notes where they fit. Estimate hero's equity vs the villain's likely range (hand_equity 0-1) and classify hero's hand (value, bluff, bluff-catcher, draw, showdown value, air). Rationale: 1-3 plain sentences citing concrete facts: pot odds vs equity, MDF, fold equity needed, range or nut advantage on this board, blockers, SPR, preflop chart membership. If an exploit vs this opponent type beats GTO, say so in exploit_note. Judge decisions, not the result. These are estimates without a solver: be calibrated, not falsely precise.
+Answer with JSON only: {"decisions":[{"n":1,"options":[{"action":"fold","ev_bb":0,"gto_freq":null,"range_freq":0.2}],"chosen_index":0,"ev_loss_bb":0,"spot_id":"PF-RFI-CO","rationale_ids":["R-PREFLOP-RANGE"],"verdict":"best","hand_equity":0.5,"hand_class":"value","rationale":"...","exploit_note":null,"card_effect":null,"range_shape":null,"blockers":null}],"summary":"2-3 sentences: the key lesson of the hand","villain_read":"one sentence on what the opponent's actions suggest about their range"}`;
+let sampleP=null;const getSample=()=>sampleP||(sampleP=(window.claude?.use?.('sample')||Promise.resolve(null)).catch(()=>null));
+const reviewPrompt=h=>{const gd=$('guide')?.textContent||'';return COACH+(gd?"\n\nReference notes from the user's research (use its spot ids, sizings, verdict thresholds and rationale ids):\n"+gd:'')+'\n\nHAND:\n'+handText(h)};
+async function applyReview(h,out){
+  if(!out||!Array.isArray(out.decisions))throw new Error('unexpected answer');
+  const heroRows=h.actions.filter(x=>x.actor==='hero');
+  // Research rule: postflop check/bet/raise EVs are estimates only (no mistake badge); call vs fold is graded unless equity is within 5 points of the pot odds
+  out.decisions.forEach(d=>{const r=heroRows[d.n-1];if(!r||r.street==='preflop')return;
+    const po=r.to_call_bb>0?r.to_call_bb/(r.pot_before_bb+r.to_call_bb):null;
+    if(!['call','fold'].includes(r.action)||po==null){if(d.verdict==='mistake'||d.verdict==='blunder')d.verdict='estimate'}
+    else if(d.hand_equity!=null&&Math.abs(d.hand_equity-po)<.05)d.verdict='close call'});
+  const graded=d=>['best','acceptable','mistake','blunder'].includes(d.verdict);
+  const actions=h.actions.map(r=>{const n=heroRows.indexOf(r)+1,d=out.decisions.find(x=>x.n===n);return d?{...r,ev_loss_bb:graded(d)?Number(d.ev_loss_bb)||0:0,verdict:d.verdict,ev_source:'claude-estimate'}:r});
+  const nh={...h,actions,ai_review:{at:new Date().toISOString(),source:'claude-estimate',summary:String(out.summary||''),villain_read:String(out.villain_read||''),decisions:out.decisions}};
+  await persist(nh);openHand(nh);
+}
+function manualReview(h){
+  $('d-man').hidden=false;$('d-ai').hidden=true;
+  $('d-copy').onclick=async()=>{try{await navigator.clipboard.writeText(reviewPrompt(h));toast('Copied. Paste it into Claude.')}catch{$('d-ans').value=reviewPrompt(h);$('d-ans').select();toast('Copy the selected text')}};
+  $('d-apply').onclick=async()=>{try{const t=$('d-ans').value,j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));await applyReview(h,j)}catch(err){toast('Could not read that answer: '+err.message)}};
+}
+async function aiReview(h){
+  const st=$('d-ai-st'),btn=$('d-ai');const sample=window.claude?await getSample():null;
+  if(!sample){manualReview(h);return}
+  btn.disabled=true;st.textContent='Reviewing each decision… (about 30 seconds)';
+  try{await applyReview(h,await sample.json(reviewPrompt(h),{modelTier:'complex'}))}
+  catch(err){st.textContent=err.code==='rate_limited'?'Too many requests right now. Try again in a minute.':err.code==='not_granted'?'Permission to ask Claude was declined.':'Could not get feedback: '+(err.message||err);btn.disabled=false}
+}
+
+const V=['sessions','log','hands','stats','ranges'];
+function route(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'sessions';V.forEach(k=>{$('v-'+k).hidden=k!==v;$('n-'+k).classList.toggle('on',k===v)})}
+addEventListener('hashchange',route);route();
+
+addEventListener('claude:export',e=>e.detail.setRows('#list',filtered().map(h=>({Date:h.played_at,Session:sLabel(sById(h.session_id)),Stakes:h.stakes,Position:h.hero_position,'Pot type':h.pot_type,Cards:h.hero_cards,Board:boardStr(h),Preflop:h.lines?.preflop,Flop:h.lines?.flop,Turn:h.lines?.turn,River:h.lines?.river,'Result bb':h.result_bb??'',Showdown:h.showdown==null?'':h.showdown?'Yes':'No',Review:h.review_flag?'Yes':'',Tags:(h.tags||[]).join(', '),Notes:h.notes}))));
+
+$('s-date').value=today();
+hands=local(LS);sessions=local(LSS);const draft=local('poker-draft-acts');fillForm(null);if(draft.length){acts=draft;drawBuilder()}render();sync('Saved on this device only');
+const T=setTimeout(()=>{if(!db)sync('Saved on this device only')},10000);
+window.claude?.use?.('db').then(d=>{
+  if(!d)return;db=d;
+  db.collection('sessions').onSnapshot(s=>{sessions=s.docs.map(x=>x.data());render()},()=>{});
+  db.collection('hands').onSnapshot(s=>{clearTimeout(T);hands=s.docs.map(x=>x.data());render();sync(hands.length+' hands · synced to your account')},err=>{clearTimeout(T);sync('Sync problem, showing this device’s copy: '+err.message)});
+}).catch(()=>{});
+if(!window.claude){$('backup').hidden=false;sync('Saved on this device')}
+$('bk-dl').addEventListener('click',()=>{const b=new Blob([JSON.stringify({v:1,exported:new Date().toISOString(),sessions,hands},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='poker-backup-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+$('bk-up').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.hands)||!Array.isArray(d.sessions))throw new Error('not a tracker backup');
+  const merge=(cur,add)=>{const m=new Map(cur.map(x=>[x.id,x]));add.forEach(x=>x&&x.id&&m.set(x.id,x));return[...m.values()]};
+  sessions=merge(sessions,d.sessions);hands=merge(hands,d.hands);saveLocal();render();toast('Restored '+d.hands.length+' hands')}catch(err){toast('Could not restore: '+err.message)}e.target.value=''});
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const RK='AKQJT98765432',ri=r=>RK.indexOf(r);
+// Parse range notation (66+, 55-22, A2s+, ATo+, AK, AQ+, A5s-A2s, Ax) into a Set of hand codes like AA, AKs, AKo
+function parse(str){
+  const out=new Set();if(!str)return out;
+  const add=(a,b,s)=>{if(a===b){out.add(a+a);return}const[h,l]=ri(a)<ri(b)?[a,b]:[b,a];if(s!=='o')out.add(h+l+'s');if(s!=='s')out.add(h+l+'o')};
+  for(let t of str.split(',')){t=t.trim().replace(/[–—]/g,'-');if(!t)continue;let m;
+    if(m=t.match(/^([AKQJT2-9])x$/)){for(const r of RK)if(r!==m[1])add(m[1],r,'')}
+    else if(m=t.match(/^([AKQJT2-9])\1\+$/)){for(let i=ri(m[1]);i>=0;i--)add(RK[i],RK[i])}
+    else if(m=t.match(/^([AKQJT2-9])\1-([AKQJT2-9])\2$/)){let[a,b]=[ri(m[1]),ri(m[2])].sort((x,y)=>x-y);for(let i=a;i<=b;i++)add(RK[i],RK[i])}
+    else if(m=t.match(/^([AKQJT2-9])\1$/))add(m[1],m[1]);
+    else if(m=t.match(/^([AKQJT2-9])([AKQJT2-9])([so]?)\+$/)){for(let i=ri(m[2]);i>ri(m[1]);i--)add(m[1],RK[i],m[3])}
+    else if(m=t.match(/^([AKQJT2-9])([AKQJT2-9])([so]?)-([AKQJT2-9])([AKQJT2-9])[so]?$/)){let[a,b]=[ri(m[2]),ri(m[5])].sort((x,y)=>x-y);for(let i=a;i<=b;i++)add(m[1],RK[i],m[3])}
+    else if(m=t.match(/^([AKQJT2-9])([AKQJT2-9])([so]?)$/))add(m[1],m[2],m[3]);
+    else console.warn('range token?',t);
+  }
+  return out;
+}
+const CAT={raise:['Raise','#c8372d'],value:['Value','#c8372d'],jam:['All-in','#8f1d16'],bluff:['Bluff / blocker','#d9a521'],call:['Call','#2e8b57'],mix:['Mixed (sometimes)','#e79a8f']};
+const S6={UTG:'66+, A2s+, ATo+, K9s+, KJo+, Q9s+, J9s+, T8s+, 97s+, 86s+, 76s, 65s',HJ:'44+, A2s+, A9o+, K8s+, KTo+, Q9s+, QTo+, J9s+, T8s+, 97s+, 86s+, 75s+, 65s, 54s',
+ CO:'22+, A2s+, A7o+, A5o, K6s+, KTo+, Q8s+, QTo+, J8s+, JTo, T8s+, 97s+, 86s+, 75s+, 64s+, 54s',BTN:'22+, Ax, K2s+, K8o+, Q4s+, Q9o+, J6s+, J9o+, T6s+, T9o, 95s+, 98o, 85s+, 74s+, 64s+, 53s+, 43s',
+ SB:'22+, A2s+, A5o+, K4s+, K9o+, Q6s+, Q9o+, J7s+, J9o+, T7s+, T9o, 96s+, 86s+, 75s+, 65s, 54s'};
+const OPEN6={UTG:{pct:'17–19%',raise:S6.UTG,mix:'55-22, QJo'},HJ:{pct:'21–23%',raise:S6.HJ,mix:'33-22, JTo'},CO:{pct:'27–30%',raise:S6.CO},BTN:{pct:'43–48%',raise:S6.BTN},SB:{pct:'40–45%',raise:S6.SB,note:'Raise-only strategy. A mixed limp strategy plays about 60% of hands.'},
+ BB:{none:'The big blind never opens. Against a BTN open it calls about 55–65% and 3-bets about 12–15%: see the 3-bet chart.'}};
+const TB6={HJ:[{vs:'vs UTG',pct:'6–7%',value:'QQ+, AK',bluff:'A5s, A4s',mix:'JJ, AQs, KQs'}],CO:[{vs:'vs UTG or HJ',pct:'7–9%',value:'JJ+, AQ+',bluff:'A5s-A3s, KJs, KQs',mix:'TT, 76s'}],
+ BTN:[{vs:'vs UTG, HJ or CO',pct:'9–12% vs CO',value:'TT+, AJs+, AQo+, KQs',bluff:'A5s-A2s, KTs+, QJs, JTs',mix:'T9s',note:'T9s mostly vs the CO.'}],
+ SB:[{vs:'vs any open',pct:'10–15% vs BTN',value:'TT+, AJ+, KQs',bluff:'A5s-A2s, KTs+, QTs+, JTs, T9s, 98s, 87s',note:'3-bet or fold: the SB rarely flats. Wider vs BTN.'}],
+ BB:[{vs:'vs any open',pct:'9–15%',value:'TT+, AQ+, AJs, KQs',bluff:'A5s-A2s, K9s+, Q9s+',mix:'JTs, T9s, 98s, 87s, 76s, 65s',note:'Widest vs the SB. Add some offsuit blockers vs BTN and SB. The BB also calls very wide.'}]};
+const F36={UTG:{value:'QQ+, AK',bluff:'A5s',call:'JJ-88, AQs, AJs, KQs',mix:'AQo'},HJ:{value:'QQ+, AK',bluff:'A5s, A4s',call:'JJ-77, AQs-ATs, KQs, KJs',mix:'AQo'},
+ CO:{value:'QQ+, AK',bluff:'A5s-A3s, KJs, KTs',call:'JJ-66, AQs-A9s, KQs, QJs, JTs, AQo',note:'4-bet JJ sometimes vs the BTN.'},
+ BTN:{value:'JJ+, AK',bluff:'A5s-A2s, K9s, Q9s',mix:'AQs',call:'TT-22, KQs-KTs, QJs, QTs, JTs, T9s, 98s, 87s, 76s, 65s, AJo+, KQo',note:'vs the blinds, AJo and KQo can also 4-bet as bluffs.'},
+ SB:{vs:'vs BB 3-bet',value:'QQ+, AK',bluff:'A5s-A2s, KTs, K9s',call:'JJ-55, AQs-ATs, KQs, KJs, QJs, JTs, T9s, 98s'}};
+const F4=[{seat:'vs early 4-bet',vs:'Any 3-bettor vs a 4-bet from an early seat',jam:'KK+, AKs',mix:'QQ, AKo',note:'QQ and AKo mostly call. Fold JJ and every bluff.'},{seat:'vs late 4-bet',vs:'Blinds or BTN vs a 4-bet from a late seat',jam:'QQ+, AK',bluff:'A5s',call:'JJ, AQs',mix:'TT',note:'A5s jams only at a low frequency.'}];
+const F5=[{seat:'Any seat',vs:'You 4-bet and face an all-in',call:'QQ+, AK',mix:'JJ',note:'Call JJ when the 5-bettor is in the blinds against your BTN 4-bet. Fold all bluffs.'}];
+const C={'6':{seats:['UTG','HJ','CO','BTN','SB','BB'],open:OPEN6,tb:TB6,f3:F36},
+ '8':{seats:['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],
+  open:{UTG:{pct:'13–15%',raise:'77+, ATs+, A5s-A4s, AJo+, KTs+, KQo, QTs+, JTs',mix:'66-55, T9s, 98s'},'UTG+1':{pct:'15–17%',raise:'66+, A9s+, A5s-A3s, AJo+, KTs+, QTs+, JTs, T9s',mix:'KJo, 98s'},LJ:{...OPEN6.UTG,note:'Same as 6-max UTG.'},HJ:OPEN6.HJ,CO:OPEN6.CO,BTN:OPEN6.BTN,SB:OPEN6.SB,BB:OPEN6.BB},
+  tb:{'UTG+1':[{vs:'vs UTG',pct:'4–6%',value:'QQ+, AKs',mix:'AKo, A5s, KQs'}],LJ:[{vs:'vs UTG or UTG+1',pct:'4–6%',value:'QQ+, AKs',mix:'AKo, A5s, KQs'}],
+   HJ:[{vs:'vs UTG or UTG+1',pct:'4–6%',value:'QQ+, AK',mix:'A5s, KQs'},{vs:'vs LJ',pct:'6–8%',value:'QQ+, AK',bluff:'A5s-A4s, KQs, KJs',mix:'JJ, AQs'}],
+   CO:[{vs:'vs UTG or UTG+1',pct:'4–6%',value:'QQ+, AK',mix:'A5s, KQs'},{vs:'vs LJ or HJ',pct:'6–8%',value:'QQ+, AK',bluff:'A5s-A4s, KQs, KJs',mix:'JJ, AQs'}],
+   BTN:[{vs:'vs UTG or UTG+1',pct:'4–6%',value:'QQ+, AK',mix:'A5s, KQs'},...TB6.BTN.map(x=>({...x,vs:'vs LJ, HJ or CO'}))],
+   SB:[{vs:'vs UTG or UTG+1',pct:'4–6%',value:'QQ+, AK',mix:'A5s, KQs'},...TB6.SB.map(x=>({...x,vs:'vs later opens'}))],
+   BB:[{vs:'vs UTG or UTG+1',pct:'4–6%',value:'QQ+, AK',mix:'A5s, KQs'},...TB6.BB.map(x=>({...x,vs:'vs later opens'}))]},
+  f3:{UTG:{value:'QQ+, AK',bluff:'A5s',call:'JJ-99, AQs, AJs, KQs',note:'Almost no bluffs: A5s only at a low frequency.'},'UTG+1':{value:'QQ+, AK',bluff:'A5s',call:'JJ-99, AQs, AJs, KQs',note:'Almost no bluffs: A5s only at a low frequency.'},LJ:{...F36.UTG,note:'Same as 6-max UTG.'},HJ:F36.HJ,CO:F36.CO,BTN:F36.BTN,SB:F36.SB}}};
+const ACT={open:['Open','Raise first in. Tight early, very wide late.'],tb:['3-bet','Re-raise an open. Linear in position against late opens; polarised out of position and against early opens, with suited wheel aces as blockers.'],
+ f3:['Facing a 3-bet','You opened and got re-raised: 4-bet for value, 4-bet as a bluff, call, or fold.'],f4:['Facing a 4-bet','You 3-bet and got re-raised: jam, call, or fold.'],f5:['Facing a 5-bet','You 4-bet and face an all-in.']};
+const ORD=['jam','value','raise','bluff','call','mix'];
+function cells(chart){const m={};for(const k of ORD)for(const h of parse(chart[k]))if(!m[h])m[h]=k;return m}
+const combos=h=>h.length===2?6:h[2]==='s'?4:12;
+function grid(chart){
+  const m=cells(chart),cnt={};let html='';
+  for(let i=0;i<13;i++)for(let j=0;j<13;j++){const h=i===j?RK[i]+RK[j]:i<j?RK[i]+RK[j]+'s':RK[j]+RK[i]+'o',k=m[h];if(k)cnt[k]=(cnt[k]||0)+combos(h);
+    html+=`<div class="gc"${k?` style="background:${CAT[k][1]};color:${k==='mix'?'#3a0d08':'#fff'}"`:''} title="${h}${k?': '+CAT[k][0]:''}">${h}</div>`}
+  const leg=ORD.filter(k=>chart[k]).map(k=>`<span class="lg"><i style="background:${CAT[k][1]}"></i>${CAT[k][0]} · ${((cnt[k]||0)/1326*100).toFixed(1)}%</span>`).join('')+'<span class="lg"><i style="background:var(--line)"></i>Fold</span>';
+  return `<div class="rg">${html}</div><div class="row" style="margin-top:10px;gap:6px 16px">${leg}</div>`;
+}
+let st={fmt:'6',act:'open',seat:'UTG'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('poker-ranges-view')||'{}'))}catch{}
+function charts(){
+  const c=C[st.fmt];
+  if(st.act==='open')return c.seats.map(s=>({seat:s,...c.open[s]}));
+  if(st.act==='tb')return c.seats.flatMap(s=>(c.tb[s]||[]).map(x=>({seat:s,...x})));
+  if(st.act==='f3')return c.seats.filter(s=>c.f3[s]).map(s=>({seat:s,vs:c.f3[s].vs||'Facing a 3-bet',...c.f3[s]}));
+  return st.act==='f4'?F4:F5;
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(){
+  try{localStorage.setItem('poker-ranges-view',JSON.stringify(st))}catch{}
+  const L=charts(),seats=[...new Set(L.map(x=>x.seat))];if(!seats.includes(st.seat))st.seat=seats[0];
+  const tabs=(id,items,cur)=>$(id).innerHTML=items.map(([v,l])=>`<button data-v="${esc(v)}" class="${v===cur?'go':''}">${esc(l)}</button>`).join('');
+  tabs('r-fmt',[['6','6-max'],['8','8-max']],st.fmt);
+  tabs('r-act',Object.entries(ACT).map(([k,v])=>[k,v[0]]),st.act);
+  tabs('r-seat',seats.map(s=>[s,s]),st.seat);
+  $('r-why').textContent=ACT[st.act][1];
+  $('r-out').innerHTML=L.filter(x=>x.seat===st.seat).map(x=>`<div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:26px">${esc(x.seat)} · ${esc(ACT[st.act][0])}${x.vs?' <span class="note" style="font:500 16px Barlow">'+esc(x.vs)+'</span>':''}</h3>${x.pct?`<span class="tag" style="font-size:15px">about ${esc(x.pct)}</span>`:''}</div>
+    ${x.none?`<p>${esc(x.none)}</p>`:grid(x)}${x.note?`<p class="note" style="margin:10px 0 0">${esc(x.note)}</p>`:''}</div>`).join('');
+}
+for(const [id,k] of [['r-fmt','fmt'],['r-act','act'],['r-seat','seat']])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){st[k]=b.dataset.v;draw()}});
+draw();
+window.pokerCat=(fmt,act,seat,h)=>{const c=C[fmt];const L=act==='open'?[c.open[seat]]:act==='tb'?(c.tb[seat]||[]):act==='f3'?[c.f3[seat]]:[];for(const ch of L){if(!ch||ch.none)continue;const k=cells(ch)[h];if(k)return CAT[k][0].toLowerCase()}return null};
+// Used by the hand review: is this hand in the opening range for this seat?
+window.pokerOpenCheck=(cards,pos,size)=>{
+  const c=String(cards||'').match(/[2-9TJQKA][shdc]/gi);if(!c||c.length<2)return null;
+  let[a,b]=[c[0][0].toUpperCase(),c[1][0].toUpperCase()];if(ri(a)>ri(b))[a,b]=[b,a];
+  const h=a===b?a+b:a+b+(c[0][1].toLowerCase()===c[1][1].toLowerCase()?'s':'o');
+  const fmt=Number(size)>6?'8':'6',ch=C[fmt].open[pos];if(!ch||ch.none)return null;
+  const k=cells(ch)[h];return{h,fmt,pos,txt:k==='raise'?'in the open-raise range':k==='mix'?'a mixed open (sometimes raise)':'outside the open-raise range',k};
+};
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input,#f textarea,#f select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
